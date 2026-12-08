@@ -123,7 +123,7 @@ final class InformeController extends CrmController
             'parte' => $parte,
             'tituloInforme' => $titulo,
             'periodo' => (string) $anio,
-            'filtrosTexto' => $this->filtrosTexto($comercial, $dep, $todas),
+            'filtrosTexto' => $this->filtrosTexto($parte === 'vendedor' ? null : $comercial, $dep, $todas), // la hoja individual ya lo dice en el título
             'generadoPor' => (string) ($this->user($request)['nombre_completo'] ?? $this->user($request)['username'] ?? ''),
             'generadoEl' => date('d/m/Y H:i'),
         ]);
