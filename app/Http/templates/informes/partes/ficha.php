@@ -59,7 +59,7 @@ $logsVisibles = array_slice($logs, -$maxLogs);
 <?php if ($mon !== 'EUR'): ?>
 <p class="nota">
     <?php if (($o['tasa_eur'] ?? null) !== null): ?>
-    Tipo de cambio guardado: 1 € = <?= $e(number_format((float) $o['tasa_eur'], 4, ',', '.')) ?> <?= $e($mon) ?> (<?= $e(InformeVista::fecha($o['tasa_fecha'] ?? null)) ?>)<?php
+    Tipo de cambio guardado: 1 € = <?= $e(number_format((float) $o['tasa_eur'], 4, ',', '.')) ?> <?= $e($mon) ?><?= ($o['tasa_fecha'] ?? null) ? ' (' . $e(InformeVista::fecha($o['tasa_fecha'])) . ')' : '' ?><?php
     $precio = Margen::precio($o);
     if ($precio !== null): ?> · Equivale a <?= $e($money(Margen::aEur($precio, $mon, $o['tasa_eur']), 'EUR')) ?><?php endif; ?>.
     <?php else: ?>Sin tipo de cambio guardado: no suma en los totales en EUR.<?php endif; ?>

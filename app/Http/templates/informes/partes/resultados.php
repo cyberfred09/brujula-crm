@@ -50,7 +50,7 @@ $tabla = static function (string $titulo, array $filas) use ($e, $eur, $fmtPct):
 <?= GraficoSvg::barras($meses, [
     'Ganado' => array_values(array_column($mensual, 'ganado')),
     'Perdido' => array_values(array_column($mensual, 'perdido')),
-], 1000, 170) ?>
+], 1000, 170, GraficoSvg::SEGUNDA_ROJA) ?>
 
 <div class="dos-columnas">
     <div><h2>Por comercial</h2><?php $tabla('Comercial', $porComercial); ?></div>

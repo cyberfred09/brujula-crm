@@ -201,8 +201,10 @@ final class InformeRepository
         foreach ($porEtapa as &$e) {
             $e['n'] = (int) $e['n'];
             $e['importe'] = (float) $e['importe'];
-            $e['dias'] = isset($dias[$e['id']]) ? (float) $dias[$e['id']]['dias'] : null;
-            $e['maximo'] = isset($dias[$e['id']]) ? (float) $dias[$e['id']]['maximo'] : null;
+            // En la etapa final el «tiempo» sería desde el cierre hasta hoy: no se muestra.
+            $conDias = isset($dias[$e['id']]) && !(int) $e['es_final'];
+            $e['dias'] = $conDias ? (float) $dias[$e['id']]['dias'] : null;
+            $e['maximo'] = $conDias ? (float) $dias[$e['id']]['maximo'] : null;
         }
         unset($e);
         $sinEtapa = (int) $this->db->scalar("SELECT COUNT(*) FROM oportunidades o WHERE {$where} AND o.estado_proceso_id IS NULL", $p);
