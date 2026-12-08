@@ -152,6 +152,179 @@ final class InformeRepository
         return $out;
     }
 
+    // ------------------------------------------------------------------ 5. Resumen ejecutivo
+
+    /** KPIs del año frente al anterior, cartera abierta y los 5 primeros clientes y comerciales. @return array<string, mixed> */
+    public function resumen(FiltrosInforme $f): array
+    {
+        [$where, $p] = $f->where();
+        $kpi = $this->normalizar([$this->db->selectOne("SELECT {$this->agregados()} FROM oportunidades o WHERE {$where}", $p)])[0];
+        [$wAnt, $pAnt] = $f->conAnio($f->anio - 1)->where();
+        $anterior = $this->normalizar([$this->db->selectOne("SELECT {$this->agregados()} FROM oportunidades o WHERE {$wAnt}", $pAnt)])[0];
+
+        $t = Margen::TASA_SQL;
+        [$wAb, $pAb] = $f->where([Margen::EN_CURSO_SQL, 'NOT ' . Margen::FINAL_SQL], false);
+        $abiertas = $this->db->selectOne("SELECT COUNT(*) AS n, COALESCE(SUM(o.monto_ofertado / {$t}), 0) AS importe,
+                SUM(CASE WHEN o.fecha_vencimiento < CURDATE() THEN 1 ELSE 0 END) AS vencidas
+              FROM oportunidades o WHERE {$wAb}", $pAb);
+
+        $top = fn (string $campo, string $join, string $grupo): array => $this->db->select(
+            "SELECT {$campo} AS nombre, COUNT(*) AS ofertas,
+                    COALESCE(SUM(CASE WHEN " . Margen::ACEPTADA_SQL . ' THEN ((' . Margen::PRECIO_SQL . ") / {$t}) END), 0) AS ganado
+               FROM oportunidades o {$join} WHERE {$where} GROUP BY {$grupo} ORDER BY ganado DESC LIMIT 5", $p);
+
+        return [
+            'kpi' => $kpi,
+            'anterior' => $anterior,
+            'mensual' => $this->mensual($f),
+            'mensualAnterior' => $this->mensual($f->conAnio($f->anio - 1)),
+            'abiertas' => ['n' => (int) ($abiertas['n'] ?? 0), 'importe' => (float) ($abiertas['importe'] ?? 0), 'vencidas' => (int) ($abiertas['vencidas'] ?? 0)],
+            'topClientes' => $top('c.nombre', 'JOIN clientes c ON c.id = o.cliente_id', 'c.id, c.nombre'),
+            'topVendedores' => $top("TRIM(CONCAT(v.nombre, ' ', COALESCE(v.apellidos, '')))", 'JOIN vendedores v ON v.id = o.comercial_id', 'v.id, v.nombre, v.apellidos'),
+        ];
+    }
+
+    // ------------------------------------------------------------------ 6. Embudo
+
+    /** Oportunidades del año por etapa actual (todas las etapas, también vacías) y por estado. @return array<string, mixed> */
+    public function embudo(FiltrosInforme $f): array
+    {
+        $t = Margen::TASA_SQL;
+        [$where, $p] = $f->where();
+        $porEtapa = $this->db->select("SELECT ep.id, ep.nombre, ep.color, ep.es_final, COUNT(o.id) AS n,
+                COALESCE(SUM(o.monto_ofertado / {$t}), 0) AS importe
+              FROM estado_proceso ep LEFT JOIN oportunidades o ON o.estado_proceso_id = ep.id AND {$where}
+             GROUP BY ep.id, ep.nombre, ep.color, ep.es_final, ep.orden ORDER BY ep.orden", $p);
+        $dias = array_column($this->db->select("SELECT te.etapa_id, ROUND(AVG(te.dias_en_etapa), 1) AS dias, ROUND(MAX(te.dias_en_etapa), 1) AS maximo
+              FROM v_tiempos_entre_etapas te JOIN oportunidades o ON o.id = te.oportunidad_id
+             WHERE {$where} GROUP BY te.etapa_id", $p), null, 'etapa_id');
+        foreach ($porEtapa as &$e) {
+            $e['n'] = (int) $e['n'];
+            $e['importe'] = (float) $e['importe'];
+            $e['dias'] = isset($dias[$e['id']]) ? (float) $dias[$e['id']]['dias'] : null;
+            $e['maximo'] = isset($dias[$e['id']]) ? (float) $dias[$e['id']]['maximo'] : null;
+        }
+        unset($e);
+        $sinEtapa = (int) $this->db->scalar("SELECT COUNT(*) FROM oportunidades o WHERE {$where} AND o.estado_proceso_id IS NULL", $p);
+        $porEstado = $this->db->select("SELECT COALESCE(so.nombre, '(sin estado)') AS nombre, COALESCE(so.tipo, '') AS tipo, COUNT(*) AS n,
+                COALESCE(SUM(o.monto_ofertado / {$t}), 0) AS importe
+              FROM oportunidades o LEFT JOIN status_oferta so ON so.id = o.status_oferta_id
+             WHERE {$where} GROUP BY so.id, so.nombre, so.tipo, so.orden ORDER BY so.orden", $p);
+        return ['porEtapa' => $porEtapa, 'sinEtapa' => $sinEtapa, 'porEstado' => $porEstado,
+            'total' => array_sum(array_column($porEtapa, 'n')) + $sinEtapa];
+    }
+
+    // ------------------------------------------------------------------ 7. Seguimiento: vencidas y por vencer
+
+    /** Oportunidades abiertas vencidas y que vencen en los próximos $dias días, a fecha de hoy (sin filtro de año). @return array<string, mixed> */
+    public function seguimiento(FiltrosInforme $f, int $dias = 30): array
+    {
+        $t = Margen::TASA_SQL;
+        $abierta = [Margen::EN_CURSO_SQL, 'NOT ' . Margen::FINAL_SQL, 'o.fecha_vencimiento IS NOT NULL'];
+        $campos = "o.nro_oferta, o.referencia, o.fecha_vencimiento, c.nombre AS cliente, ep.nombre AS etapa,
+                   TRIM(CONCAT(v.nombre, ' ', COALESCE(v.apellidos, ''))) AS comercial,
+                   DATEDIFF(o.fecha_vencimiento, CURDATE()) AS dias, (o.monto_ofertado / {$t}) AS importe";
+        $join = 'LEFT JOIN clientes c ON c.id = o.cliente_id LEFT JOIN estado_proceso ep ON ep.id = o.estado_proceso_id
+                 LEFT JOIN vendedores v ON v.id = o.comercial_id';
+        $lista = function (string $cond, string $orden) use ($f, $abierta, $campos, $join, $t): array {
+            [$where, $p] = $f->where([...$abierta, $cond], false);
+            $total = $this->db->selectOne("SELECT COUNT(*) AS n, COALESCE(SUM(o.monto_ofertado / {$t}), 0) AS importe FROM oportunidades o WHERE {$where}", $p);
+            return ['n' => (int) ($total['n'] ?? 0), 'importe' => (float) ($total['importe'] ?? 0),
+                'filas' => $this->db->select("SELECT {$campos} FROM oportunidades o {$join} WHERE {$where} ORDER BY {$orden} LIMIT 15", $p)];
+        };
+        $vencidas = $lista('o.fecha_vencimiento < CURDATE()', 'o.fecha_vencimiento, o.id');
+        $porVencer = $lista('o.fecha_vencimiento BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL ' . max(1, $dias) . ' DAY)', 'o.fecha_vencimiento, o.id');
+
+        [$where, $p] = $f->where([...$abierta, 'o.fecha_vencimiento <= DATE_ADD(CURDATE(), INTERVAL ' . max(1, $dias) . ' DAY)'], false);
+        $porComercial = $this->db->select("SELECT COALESCE(TRIM(CONCAT(v.nombre, ' ', COALESCE(v.apellidos, ''))), '(sin comercial)') AS comercial,
+                SUM(CASE WHEN o.fecha_vencimiento < CURDATE() THEN 1 ELSE 0 END) AS vencidas,
+                SUM(CASE WHEN o.fecha_vencimiento >= CURDATE() THEN 1 ELSE 0 END) AS por_vencer,
+                COALESCE(SUM(o.monto_ofertado / {$t}), 0) AS importe
+              FROM oportunidades o LEFT JOIN vendedores v ON v.id = o.comercial_id
+             WHERE {$where} GROUP BY v.id, v.nombre, v.apellidos ORDER BY vencidas DESC, importe DESC", $p);
+        return ['vencidas' => $vencidas, 'porVencer' => $porVencer, 'porComercial' => $porComercial, 'dias' => $dias];
+    }
+
+    // ------------------------------------------------------------------ 8. Por cliente
+
+    /** @return array<string, mixed> */
+    public function clientes(FiltrosInforme $f): array
+    {
+        [$where, $p] = $f->where();
+        $filas = $this->normalizar($this->db->select("SELECT c.id, c.nombre, {$this->agregados()}
+              FROM oportunidades o JOIN clientes c ON c.id = o.cliente_id
+             WHERE {$where} GROUP BY c.id, c.nombre ORDER BY ganado DESC, ofertado DESC", $p));
+        $total = array_sum(array_column($filas, 'ganado'));
+        $top5 = array_sum(array_column(array_slice($filas, 0, 5), 'ganado'));
+        $inactivos = $this->db->select("SELECT c.nombre, MAX(o.fecha_emision) AS ultima
+              FROM clientes c LEFT JOIN oportunidades o ON o.cliente_id = c.id
+             WHERE c.activo = 1
+             GROUP BY c.id, c.nombre
+            HAVING MAX(o.fecha_emision) IS NULL OR MAX(o.fecha_emision) < DATE_SUB(CURDATE(), INTERVAL 12 MONTH)
+             ORDER BY MAX(o.fecha_emision) IS NULL, MAX(o.fecha_emision) DESC");
+        return ['filas' => $filas, 'totalGanado' => $total, 'concentracion' => $total > 0 ? $top5 / $total : null,
+            'conVentas' => count(array_filter($filas, static fn (array $r): bool => $r['ganado'] > 0)), 'inactivos' => $inactivos];
+    }
+
+    // ------------------------------------------------------------------ 9. Ganadas frente a perdidas
+
+    /** @return array<string, mixed> */
+    public function resultados(FiltrosInforme $f): array
+    {
+        $t = Margen::TASA_SQL;
+        [$where, $p] = $f->where();
+        $agg = "SUM(CASE WHEN " . Margen::ACEPTADA_SQL . " THEN 1 ELSE 0 END) AS ganadas,
+                COALESCE(SUM(CASE WHEN " . Margen::ACEPTADA_SQL . ' THEN ((' . Margen::PRECIO_SQL . ") / {$t}) END), 0) AS ganado,
+                SUM(CASE WHEN " . Margen::RECHAZADA_SQL . " THEN 1 ELSE 0 END) AS perdidas,
+                COALESCE(SUM(CASE WHEN " . Margen::RECHAZADA_SQL . " THEN o.monto_ofertado / {$t} END), 0) AS perdido,
+                COALESCE(SUM(o.monto_rechazado / {$t}), 0) AS rechazado";
+        $grupo = fn (string $etiqueta, string $join, string $por): array => array_map([$this, 'cerradas'], $this->db->select(
+            "SELECT {$etiqueta} AS nombre, {$agg} FROM oportunidades o {$join} WHERE {$where} GROUP BY {$por} ORDER BY ganado DESC", $p));
+        $total = $this->cerradas($this->db->selectOne("SELECT {$agg} FROM oportunidades o WHERE {$where}", $p) ?? []);
+        return [
+            'total' => $total,
+            'mensual' => $this->porMes("SELECT MONTH(o.fecha_emision) AS mes, {$agg} FROM oportunidades o WHERE {$where} GROUP BY mes", $p, ['ganado', 'perdido']),
+            'porComercial' => $grupo("COALESCE(TRIM(CONCAT(v.nombre, ' ', COALESCE(v.apellidos, ''))), '(sin comercial)')", 'LEFT JOIN vendedores v ON v.id = o.comercial_id', 'v.id, v.nombre, v.apellidos'),
+            'porDepartamento' => $grupo("COALESCE(d.nombre, o.departamento_id, '(sin departamento)')", 'LEFT JOIN departamentos d ON d.id = o.departamento_id', 'o.departamento_id, d.nombre'),
+        ];
+    }
+
+    /** @param array<string, mixed> $r @return array<string, mixed> con «exito» = ganadas / cerradas */
+    private function cerradas(array $r): array
+    {
+        foreach (['ganadas', 'perdidas'] as $k) {
+            $r[$k] = (int) ($r[$k] ?? 0);
+        }
+        foreach (['ganado', 'perdido', 'rechazado'] as $k) {
+            $r[$k] = (float) ($r[$k] ?? 0);
+        }
+        $cerradas = $r['ganadas'] + $r['perdidas'];
+        $r['exito'] = $cerradas > 0 ? $r['ganadas'] / $cerradas : null;
+        return $r;
+    }
+
+    // ------------------------------------------------------------------ 10. Por país y moneda
+
+    /** @return array<string, mixed> */
+    public function paises(FiltrosInforme $f): array
+    {
+        [$where, $p] = $f->where();
+        $porPais = $this->normalizar($this->db->select("SELECT COALESCE(pa.nombre, '(sin país)') AS nombre, pa.codigo, {$this->agregados()}
+              FROM oportunidades o LEFT JOIN clientes c ON c.id = o.cliente_id LEFT JOIN paises pa ON pa.id = c.pais_id
+             WHERE {$where} GROUP BY pa.id, pa.nombre, pa.codigo ORDER BY ganado DESC, ofertado DESC", $p));
+        $t = Margen::TASA_SQL;
+        $acep = Margen::ACEPTADA_SQL;
+        $precio = Margen::PRECIO_SQL;
+        $porMoneda = $this->db->select("SELECT o.moneda, COUNT(*) AS ofertas,
+                COALESCE(SUM(o.monto_ofertado), 0) AS ofertado_orig,
+                COALESCE(SUM(CASE WHEN {$acep} THEN {$precio} END), 0) AS ganado_orig,
+                COALESCE(SUM(CASE WHEN {$acep} THEN ({$precio}) / {$t} END), 0) AS ganado_eur,
+                SUM(CASE WHEN {$t} IS NULL THEN 1 ELSE 0 END) AS sin_tasa,
+                AVG(CASE WHEN o.moneda <> 'EUR' THEN o.tasa_eur END) AS tasa_media
+              FROM oportunidades o WHERE {$where} GROUP BY o.moneda ORDER BY ganado_eur DESC", $p);
+        return ['porPais' => $porPais, 'porMoneda' => $porMoneda];
+    }
+
     // ------------------------------------------------------------------ Soporte
 
     /** Agregados comunes de una selección de oportunidades «o». */

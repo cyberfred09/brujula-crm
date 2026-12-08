@@ -20,7 +20,7 @@ final class GraficoSvg
      * Barras verticales agrupadas por categoría (p. ej. 12 meses × 2 series).
      *
      * @param list<string> $etiquetas
-     * @param array<string, list<float>> $series nombre => valores (uno por etiqueta)
+     * @param array<string|int, list<float>> $series nombre => valores (uno por etiqueta); un nombre como «2030» llega como int
      */
     public static function barras(array $etiquetas, array $series, int $ancho = 680, int $alto = 210): string
     {
@@ -51,7 +51,7 @@ final class GraficoSvg
             $svg .= sprintf('<text x="%.1f" y="%d" text-anchor="middle" class="g-eje">%s</text>',
                 $izq + ($k + 0.5) * $hueco, $alto - 6, Escaper::html($et));
         }
-        $svg .= self::leyenda(array_keys($series), $izq);
+        $svg .= self::leyenda(array_map('strval', array_keys($series)), $izq);
         return $svg . '</svg>';
     }
 

@@ -131,6 +131,39 @@ final class OportunidadController extends CrmController
 
     public function detalle(Request $request): Response
     {
+        ['o' => $o, 'logs' => $logs, 'tiempos' => $tiempos, 'verCostes' => $verCostes] = $this->datosFicha($request);
+        return $this->view->page($request, 'oportunidades/detalle', [
+            'o' => $o, 'logs' => $logs, 'tiempos' => $tiempos, 'procesos' => $this->ops->estados(),
+            'verCostes' => $verCostes, 'mg' => $verCostes ? Margen::calcular($o) : null,
+        ], ['title' => (string) ($o['nro_oferta'] ?? 'Detalle'), 'active' => 'oportunidades', 'css' => ['oportunidad.css']]);
+    }
+
+    /** Ficha en una hoja A4 para imprimir o guardar como PDF (v2, con la plantilla de los informes). */
+    public function imprimir(Request $request): Response
+    {
+        ['o' => $o, 'logs' => $logs, 'tiempos' => $tiempos, 'verCostes' => $verCostes] = $this->datosFicha($request);
+        $this->audit($request, 'oportunidad.impresa', 'oportunidad', (int) $o['id']);
+        $user = $this->user($request);
+        return $this->view->standalone($request, 'informes/hoja', [
+            'o' => $o, 'logs' => $logs, 'tiempos' => $tiempos, 'verCostes' => $verCostes,
+            'mg' => $verCostes ? Margen::calcular($o) : null,
+            'tipo' => 'ficha', 'parte' => 'ficha', 'horizontal' => false,
+            'tituloInforme' => 'Oportunidad ' . $o['nro_oferta'],
+            'periodo' => '', 'subtitulo' => (string) ($o['cliente'] ?? ''),
+            'filtrosTexto' => [],
+            'generadoPor' => (string) ($user['nombre_completo'] ?? $user['username'] ?? ''),
+            'generadoEl' => date('d/m/Y H:i'),
+            'volver' => '/oportunidades/' . (int) $o['id'],
+        ]);
+    }
+
+    /**
+     * Datos de la ficha con el alcance y los permisos de costes del usuario.
+     *
+     * @return array{o: array<string, mixed>, logs: list<array<string, mixed>>, tiempos: list<array<string, mixed>>, verCostes: bool}
+     */
+    private function datosFicha(Request $request): array
+    {
         $id = $this->id($request);
         $o = $this->ops->ficha($id, $this->alcance($request)) ?? throw new HttpException(404);
         $o = array_merge($o, (array) $this->ops->find($id));
@@ -161,11 +194,7 @@ final class OportunidadController extends CrmController
             $h = (time() - strtotime($prevTime)) / 3600;
             $tiempos[] = ['etapa' => $o['estado_proceso'] ?? $prevEtapa, 'horas' => round($h, 1), 'dias' => round($h / 24, 1), 'actual' => true];
         }
-
-        return $this->view->page($request, 'oportunidades/detalle', [
-            'o' => $o, 'logs' => $logs, 'tiempos' => $tiempos, 'procesos' => $this->ops->estados(),
-            'verCostes' => $verCostes, 'mg' => $verCostes ? Margen::calcular($o) : null,
-        ], ['title' => (string) ($o['nro_oferta'] ?? 'Detalle'), 'active' => 'oportunidades', 'css' => ['oportunidad.css']]);
+        return ['o' => $o, 'logs' => $logs, 'tiempos' => $tiempos, 'verCostes' => $verCostes];
     }
 
     public function editar(Request $request): Response
