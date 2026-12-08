@@ -2,6 +2,16 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones SemVer.
 
+## [1.1.0] — 2026-12-08
+
+### Añadido
+- Países del mundo (249, ISO 3166-1, en español): casilla en el paso Empresa del Wizard (marcada por
+  defecto) y botón «Cargar todos los países del mundo» en Ajustes → Países para instalaciones existentes.
+  Solo añade los que faltan, sin tocar los existentes (ADR 0012).
+
+### Corregido
+- Las oportunidades nuevas ya no reciben el país con id 1 por defecto (herencia del CRM de origen).
+
 ## [1.0.0] — 2026-12-08
 
 Primera versión libre (AGPL-3.0). Nace del código de un CRM interno, sin su historial ni sus datos.

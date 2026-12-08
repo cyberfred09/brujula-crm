@@ -10,6 +10,9 @@
 - [x] Sin triggers obligatorios: instalable en MySQL 8 con binlog y sin SUPER (ADR 0011); CI en MariaDB y MySQL.
 - [x] Tests Unit / Security / Integration (89) e instalación completa por HTTP verificada.
 
+## v1.1 — países del mundo ✅ (2026-12-08)
+- [x] Carga opcional de los 249 países de ISO 3166-1 en el Wizard y en Ajustes → Países (ADR 0012).
+
 ## v1.x — siguientes pasos
 - [ ] Revisión de seguridad completa de la v1.0 (`/estandar:revision-seguridad`) y su informe en `docs/seguridad/`.
 - [ ] Traducción de la interfaz (i18n) empezando por inglés.

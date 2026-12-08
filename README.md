@@ -15,7 +15,8 @@ Se instala desde el navegador, sin terminal ni cron.</p>
 - **Dashboard** de KPIs: tasa de éxito, pipeline, márgenes por comercial, departamento y periodo.
 - **Tu marca**: el logo y los datos de tu empresa aparecen arriba a la derecha en todas las páginas
   y en la pantalla de acceso.
-- **Etapas y estados a tu medida** (o una plantilla básica con un clic). Ningún dato precargado.
+- **Etapas y estados a tu medida** (o una plantilla básica con un clic). Ningún dato precargado,
+  salvo la lista de países del mundo si la eliges al instalar.
 - **Roles** (Lectura, Comercial, Jefe de ventas, Administrador) con permisos `modulo.accion`; cada
   comercial ve solo lo suyo.
 - **Auditoría** append-only con hash encadenado, verificada automáticamente cada semana.
@@ -35,7 +36,8 @@ Se instala desde el navegador, sin terminal ni cron.</p>
    - te pedirá la **clave de instalación**, que está en el fichero `storage/install.key` (ábrelo con
      el administrador de archivos del hosting o por FTP; demuestra que eres el dueño del servidor);
    - comprobará los requisitos y que ningún fichero interno sea accesible desde la web;
-   - te pedirá la base de datos, **los datos y el logo de tu empresa**, y la cuenta de administrador.
+   - te pedirá la base de datos, **los datos y el logo de tu empresa** (y si quieres cargar los 249
+     países del mundo), y la cuenta de administrador.
 4. Listo. El asistente se bloquea y borra la clave. Entra en **Ajustes → Etapas y estados** para
    definir tu proceso de venta (o usa la plantilla básica).
 

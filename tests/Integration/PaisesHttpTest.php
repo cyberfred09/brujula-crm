@@ -53,4 +53,31 @@ final class PaisesHttpTest extends HttpTestCase
             $this->assertSame(0, (int) $this->db->scalar("SELECT COUNT(*) FROM paises WHERE codigo = 'XX'"));
         });
     }
+
+    public function testCargarTodosLosPaisesDelMundo(): void
+    {
+        $this->withApp(function (): void {
+            $this->actingAs('jefe-ventas');
+            $this->db->execute("UPDATE paises SET nombre = 'Reino de España' WHERE codigo = 'ES'");
+            $antes = (int) $this->db->scalar('SELECT COUNT(*) FROM paises');
+            $this->assertContains('Cargar todos los países del mundo', $this->request('GET', '/paises')->body());
+
+            $r = $this->post('/paises/cargar-todos');
+            $this->assertRedirectContains('ok=world', $r);
+            $total = (int) $this->db->scalar('SELECT COUNT(*) FROM paises');
+            $this->assertSame(249, (int) $this->db->scalar('SELECT COUNT(DISTINCT UPPER(codigo)) FROM paises'), 'están todos');
+            $this->assertSame($antes + 249 - 4, $total, 'solo se añaden los que faltan');
+            $this->assertSame('Reino de España', $this->db->scalar("SELECT nombre FROM paises WHERE codigo = 'ES'"), 'no toca los existentes');
+            $this->assertContains('Añadidos 245 países', $this->request('GET', '/paises?ok=world&n=245')->body());
+            $this->assertStringNotContains('Cargar todos los países del mundo', $this->request('GET', '/paises')->body(), 'sin botón si ya están todos');
+
+            $this->assertRedirectContains('n=0', $this->post('/paises/cargar-todos'));
+            $this->assertSame($total, (int) $this->db->scalar('SELECT COUNT(*) FROM paises'), 'idempotente');
+            $this->assertSame(1, (int) $this->db->scalar("SELECT COUNT(*) FROM audit_logs WHERE action = 'pais.world_loaded'"));
+        });
+        $this->withApp(function (): void {
+            $this->actingAs('comercial');
+            $this->assertSame(403, $this->post('/paises/cargar-todos')->status());
+        });
+    }
 }
