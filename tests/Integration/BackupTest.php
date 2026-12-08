@@ -87,8 +87,11 @@ final class BackupTest extends TestCase
             (new Backup(self::config($destino), $bin))->restaurar($file, self::FRASE);
             $this->assertSame(self::conteos($origen), self::conteos($destino), 'mismas filas en todas las tablas');
             $this->assertSame(null, (new AuditTrail($destino))->verify(), 'cadena de auditoría íntegra tras restaurar');
-            $this->assertSame(6, (int) $destino->scalar("SELECT COUNT(*) FROM information_schema.views WHERE table_schema = DATABASE()"), 'vistas restauradas');
-            $this->assertSame(4, (int) $destino->scalar("SELECT COUNT(*) FROM information_schema.triggers WHERE trigger_schema = DATABASE()"), 'triggers restaurados');
+            $vistas = "SELECT table_name FROM information_schema.views WHERE table_schema = DATABASE() ORDER BY table_name";
+            $triggers = "SELECT trigger_name FROM information_schema.triggers WHERE trigger_schema = DATABASE() ORDER BY trigger_name";
+            $this->assertTrue(count($origen->select($vistas)) >= 2 && count($origen->select($triggers)) >= 4, 'el esquema tiene vistas y triggers');
+            $this->assertSame($origen->select($vistas), $destino->select($vistas), 'vistas restauradas');
+            $this->assertSame($origen->select($triggers), $destino->select($triggers), 'triggers restaurados');
             $this->assertThrows(\PDOException::class, fn () => $destino->execute('DELETE FROM audit_logs')); // append-only también tras restaurar
 
             // No se restaura encima de una BD con datos
