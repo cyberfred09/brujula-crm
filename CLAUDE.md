@@ -67,13 +67,14 @@ con catálogos propios de prueba (`tests/CatalogosDePrueba.php`).
 - Toda acción que modifica datos se audita con `$this->audit(...)` (sin contraseñas ni hashes).
 - Ficheros subidos: solo por `LogoStore` (o equivalente): validar, recodificar, nombre aleatorio, fuera de `public/`.
 - Tarea periódica nueva → `TareasProgramadas` (idempotente, rápida, lanza excepción si falla). Nada de cron del sistema.
-- Cambio de esquema → migración nueva `database/migrations/NNNN_*.sql` + subir `Application::SCHEMA_VERSION`.
+- Cambio de esquema → migración nueva `database/migrations/NNNN_*.sql` + subir `Application::SCHEMA_VERSION`
+  (el administrador la aplica desde `/actualizar`, ADR 0014; la migración debe conservar los datos existentes).
   Validarla con los tests de integración. Una migración aplicada no se edita.
 - Errores: nunca `getMessage()` al usuario; el `ErrorHandlerMiddleware` registra y da una referencia.
 - Marca: nada de nombres, logos ni datos de empresas reales en el código, los tests ni la documentación.
 
 ## Estado y roadmap
-- Versión: 1.2.0 (2026-12-08) · `SCHEMA_VERSION`: `0002_monedas`.
+- Versión: 1.3.0 (2026-12-08) · `SCHEMA_VERSION`: `0002_monedas`.
 - Siguiente: ver `docs/roadmap.md`.
 
 ## Notas para Claude

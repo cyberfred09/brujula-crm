@@ -2,6 +2,20 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones SemVer.
 
+## [1.3.0] — 2026-12-08
+
+### Añadido
+- Actualizar la base de datos desde el navegador: tras subir una versión nueva, el administrador ve la
+  pantalla «Actualizar a Brújula CRM X» con las migraciones pendientes y un botón; el resto de usuarios
+  ve «en mantenimiento» hasta que termine. Auditado (`system.updated`). Ya no hace falta la consola (ADR 0014).
+
+### Cambiado
+- Las tareas automáticas esperan a que la base de datos esté al día.
+
+### Actualizar desde 1.2
+- Sube los archivos nuevos encima (sin borrar `config/` ni `storage/`). Esta versión no tiene migraciones.
+  A partir de ahora, cada actualización se completa entrando como administrador.
+
 ## [1.2.0] — 2026-12-08
 
 ### Añadido

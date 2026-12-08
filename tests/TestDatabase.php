@@ -64,6 +64,7 @@ final class TestDatabase
      */
     public static function createEmpty(): Connection
     {
+        self::connection(); // antes: al inicializarse purga las brujula_test_* antiguas (borraría esta)
         return self::create();
     }
 

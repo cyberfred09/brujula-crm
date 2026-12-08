@@ -29,29 +29,33 @@ abstract class HttpTestCase extends TestCase
     /** Ejecuta $test con una aplicación nueva dentro de una transacción revertida. */
     protected function withApp(callable $test): void
     {
-        TestDatabase::rollback(function (Connection $db) use ($test): void {
-            $this->db = $db;
-            $this->storage = sys_get_temp_dir() . '/crm-test-' . bin2hex(random_bytes(4));
-            foreach (['', '/logs', '/cache', '/sessions'] as $dir) {
-                @mkdir($this->storage . $dir, 0700, true);
-            }
-            file_put_contents($this->storage . '/installed.lock', '{}');
-            $this->app = new Application(APP_ROOT, $this->storage, new Config([
-                'app' => ['name' => 'CRM test', 'debug' => true, 'timezone' => 'Europe/Madrid'],
-                'database' => TestDatabase::config(),
-            ]));
-            $c = $this->app->container();
-            $c->instance(Connection::class, $db);
-            $c->instance(RateLimiter::class, new RateLimiter($this->storage . '/cache/ratelimit'));
-            // Tipos de cambio sin red: respuestas fijas (tests/FakeTiposCambio.php)
-            FakeTiposCambio::$sinConexion = false;
-            $c->instance(TipoCambioService::class, new TipoCambioService($db, FakeTiposCambio::fetch(...)));
-            try {
-                $test();
-            } finally {
-                self::rmdir($this->storage);
-            }
-        });
+        TestDatabase::rollback(fn (Connection $db) => $this->withAppEn($db, $test));
+    }
+
+    /** Ejecuta $test con una aplicación nueva sobre $db (sin transacción: p. ej. una BD temporal propia). */
+    protected function withAppEn(Connection $db, callable $test): void
+    {
+        $this->db = $db;
+        $this->storage = sys_get_temp_dir() . '/crm-test-' . bin2hex(random_bytes(4));
+        foreach (['', '/logs', '/cache', '/sessions'] as $dir) {
+            @mkdir($this->storage . $dir, 0700, true);
+        }
+        file_put_contents($this->storage . '/installed.lock', '{}');
+        $this->app = new Application(APP_ROOT, $this->storage, new Config([
+            'app' => ['name' => 'CRM test', 'debug' => true, 'timezone' => 'Europe/Madrid'],
+            'database' => TestDatabase::config(),
+        ]));
+        $c = $this->app->container();
+        $c->instance(Connection::class, $db);
+        $c->instance(RateLimiter::class, new RateLimiter($this->storage . '/cache/ratelimit'));
+        // Tipos de cambio sin red: respuestas fijas (tests/FakeTiposCambio.php)
+        FakeTiposCambio::$sinConexion = false;
+        $c->instance(TipoCambioService::class, new TipoCambioService($db, FakeTiposCambio::fetch(...)));
+        try {
+            $test();
+        } finally {
+            self::rmdir($this->storage);
+        }
     }
 
     /** @param array<string, mixed> $post @param array<string, string> $server */

@@ -44,10 +44,16 @@ Se instala desde el navegador, sin terminal ni cron.</p>
 No hace falta programar ningún cron: las tareas periódicas se ejecutan solas con el uso normal
 (ver [docs/operaciones/tareas-programadas.md](docs/operaciones/tareas-programadas.md)).
 
+## Actualizar
+1. Haz una copia de la base de datos (desde el panel de tu hosting).
+2. Sube los archivos de la versión nueva encima de los actuales, **sin borrar `config/` ni `storage/`**.
+3. Entra como administrador: si la versión trae cambios en la base de datos, verás la pantalla
+   «Actualizar» con un botón. Mientras tanto, el resto de usuarios ve «en mantenimiento».
+
 ## Consola (opcional)
 | Acción | Comando |
 |---|---|
-| Aplicar migraciones tras actualizar | `php console migrate` · `php console migrate:status` |
+| Aplicar migraciones (igual que el botón «Actualizar») | `php console migrate` · `php console migrate:status` |
 | Tareas programadas | `php console cron:status` · `php console cron:run [--todas]` |
 | Verificar la auditoría | `php console audit:verify` |
 | Copias cifradas | `php console backup:crear` · `backup:verificar` · `backup:restaurar` ([guía](docs/operaciones/copias-de-seguridad.md)) |
