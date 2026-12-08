@@ -5,6 +5,7 @@ defined('APP_ENTRY') || exit;
  * @var callable $url
  * @var callable $can
  * @var bool $faltaConfigurar
+ * @var string|null $actualizado
  */
 $tarjetas = [
     ['/ajustes/empresa', 'ajustes.gestionar', 'bi-building-gear', 'Empresa', 'Nombre o razón social, datos de contacto y logo.'],
@@ -19,6 +20,10 @@ $tarjetas = [
 <div class="page-header">
     <div><h1 class="page-title">Ajustes</h1><p class="page-subtitle">Configura el CRM para tu empresa</p></div>
 </div>
+
+<?php if ($actualizado !== null): ?>
+<div class="msg msg-ok"><i class="bi bi-check-circle-fill me-2"></i>Base de datos actualizada: ya estás en la versión <?= $e($actualizado) ?>.</div>
+<?php endif; ?>
 
 <?php if ($faltaConfigurar): ?>
 <div class="msg msg-warn setup-banner">

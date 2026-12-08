@@ -185,3 +185,9 @@ body::before {
 
 .login-footer { display: flex; align-items: center; justify-content: center; gap: 6px; }
 .login-footer img { opacity: .8; }
+
+/* Actualizar la base de datos (sistema/actualizar.php) */
+.login-box-wide { max-width: 520px; }
+.update-list { list-style: none; margin: 0 0 18px; padding: 0; font-size: .85rem; }
+.update-list li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.07); }
+.update-list code { color: #93c5fd; }

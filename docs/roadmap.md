@@ -16,8 +16,10 @@
 ## v1.2 — monedas configurables ✅ (2026-12-08)
 - [x] 153 monedas ISO 4217 opcionales en el Wizard y en Ajustes → Monedas (ADR 0013, migración 0002).
 
+## v1.3 — actualizar desde el navegador ✅ (2026-12-08)
+- [x] Pantalla `/actualizar` para el administrador y «en mantenimiento» para el resto (ADR 0014).
+
 ## v1.x — siguientes pasos
-- [ ] Actualizar la base de datos desde el navegador (sin `console migrate`) tras subir una versión nueva.
 - [ ] Revisión de seguridad completa de la v1.0 (`/estandar:revision-seguridad`) y su informe en `docs/seguridad/`.
 - [ ] Traducción de la interfaz (i18n) empezando por inglés.
 - [ ] Quitar la excepción `style-src-attr` (atributos `style` → clases, ADR 0003).

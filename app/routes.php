@@ -11,7 +11,9 @@ declare(strict_types=1);
 use App\Core\Http\Request;
 use App\Core\Http\Response;
 use App\Core\Router\Router;
+use App\Http\ActualizacionMiddleware;
 use App\Http\AuthenticateMiddleware;
+use App\Http\Controllers\ActualizacionController;
 use App\Http\Controllers\AjustesController;
 use App\Http\Controllers\AuditoriaController;
 use App\Http\Controllers\AuthController;
@@ -101,6 +103,9 @@ return static function (Router $router): void {
 
         // Ajustes
         $r->get('/ajustes', [AjustesController::class, 'index'], 'ajustes')->can('catalogos.gestionar');
+        // Actualizar la BD tras subir una versión nueva (ActualizacionMiddleware redirige aquí al administrador).
+        $r->get('/actualizar', [ActualizacionController::class, 'index'], 'actualizar')->can('ajustes.gestionar');
+        $r->post('/actualizar', [ActualizacionController::class, 'actualizar'])->can('ajustes.gestionar');
         $r->get('/ajustes/empresa', [AjustesController::class, 'empresa'], 'ajustes.empresa')->can('ajustes.gestionar');
         $r->post('/ajustes/empresa', [AjustesController::class, 'guardarEmpresa'])->can('ajustes.gestionar');
         $r->get('/ajustes/etapas', [AjustesController::class, 'etapas'], 'ajustes.etapas')->can('catalogos.gestionar');
@@ -112,5 +117,5 @@ return static function (Router $router): void {
         $r->post('/ajustes/{clase:etapa|estado}/guardar', [AjustesController::class, 'guardarEtapa'])->can('catalogos.gestionar');
         $r->post('/ajustes/{clase:etapa|estado}/{id:\d+}/mover', [AjustesController::class, 'moverEtapa'])->can('catalogos.gestionar');
         $r->post('/ajustes/{clase:etapa|estado}/{id:\d+}/eliminar', [AjustesController::class, 'eliminarEtapa'])->can('catalogos.gestionar');
-    }, [AuthenticateMiddleware::class]);
+    }, [AuthenticateMiddleware::class, ActualizacionMiddleware::class]);
 };

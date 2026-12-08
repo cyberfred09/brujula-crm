@@ -16,6 +16,7 @@ use App\Core\Middleware\SecurityHeadersMiddleware;
 use App\Core\Middleware\StartSessionMiddleware;
 use App\Core\Router\Route;
 use App\Core\Router\Router;
+use App\Core\Database\EstadoEsquema;
 use App\Core\Scheduler\Scheduler;
 use App\Core\Security\Crypto;
 use App\Core\Security\RateLimiter;
@@ -35,7 +36,7 @@ final class Application
     /** Nombre del producto: único sitio donde se define (plantillas, Wizard, consola). */
     public const NAME = 'Brújula CRM';
 
-    public const VERSION = '1.2.0';
+    public const VERSION = '1.3.0';
 
     /** Última migración que necesita esta versión del código (el Wizard y `console migrate` no pasan de aquí). */
     public const SCHEMA_VERSION = '0002_monedas';
@@ -171,7 +172,10 @@ final class Application
                 return null;
             }
             $scheduler = $this->container->get(Scheduler::class);
-            return $scheduler->hasDue() ? $scheduler : null;
+            if (!$scheduler->hasDue() || !$this->container->get(EstadoEsquema::class)->alDia()) {
+                return null; // sin tareas, o con migraciones pendientes (se esperan a que el administrador actualice)
+            }
+            return $scheduler;
         } catch (Throwable $e) {
             error_log(sprintf('[APP] Cron web: %s: %s', $e::class, $e->getMessage()));
             return null;
