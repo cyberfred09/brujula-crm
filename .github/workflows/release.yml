@@ -1,0 +1,120 @@
+# Brújula CRM - Release. Al subir un tag vX.Y.Z:
+#   1. genera brujula-crm-X.Y.Z.zip con git archive (sin tests, CI ni CLAUDE.md) y su sha256;
+#   2. pasa la suite completa (Unit + Security + Integration, con la instalación) en MariaDB y MySQL
+#      y comprueba que el zip contiene lo necesario para instalar;
+#   3. solo si todo pasa, publica la release con las notas del CHANGELOG, el zip y su sha256.
+# Nunca crear la release a mano: basta con el tag.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Paquete
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Versión del tag = versión de la aplicación
+        run: |
+          V="${GITHUB_REF_NAME#v}"
+          grep -q "VERSION = '${V}'" app/Core/Application.php || { echo "Application::VERSION no es ${V}"; exit 1; }
+          grep -q "^## \[${V}\]" CHANGELOG.md || { echo "CHANGELOG.md sin la sección [${V}]"; exit 1; }
+      - name: Zip y sha256
+        run: |
+          V="${GITHUB_REF_NAME#v}"
+          mkdir dist
+          git archive --format=zip --prefix="brujula-crm-${V}/" -o "dist/brujula-crm-${V}.zip" "$GITHUB_REF_NAME"
+          (cd dist && sha256sum "brujula-crm-${V}.zip" > "brujula-crm-${V}.zip.sha256")
+          unzip -l "dist/brujula-crm-${V}.zip" > dist/listado.txt
+          for f in index.php .htaccess public/index.php database/migrations/0001_esquema_inicial.sql \
+                   config/app.example.php storage/.htaccess LICENSE README.md; do
+            grep -q "brujula-crm-${V}/${f}\$" dist/listado.txt || { echo "Falta ${f} en el zip"; exit 1; }
+          done
+          if grep -qE "/(tests|\.github)/|CLAUDE\.md" dist/listado.txt; then echo "El zip incluye ficheros de desarrollo"; exit 1; fi
+          rm dist/listado.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: paquete
+          path: dist/
+          if-no-files-found: error
+
+  verify:
+    name: Tests · ${{ matrix.engine }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - engine: mariadb
+            image: mariadb:11.4
+            health: healthcheck.sh --connect --innodb_initialized
+          - engine: mysql
+            image: mysql:8.4
+            health: mysqladmin ping -h 127.0.0.1 --silent
+    services:
+      db:
+        image: ${{ matrix.image }}
+        ports: ["3306:3306"]
+        env:
+          MARIADB_ROOT_PASSWORD: ci-root-only
+          MYSQL_ROOT_PASSWORD: ci-root-only
+        options: >-
+          --health-cmd "${{ matrix.health }}"
+          --health-interval 5s --health-timeout 5s --health-retries 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.2'
+          extensions: pdo, pdo_mysql, sodium, mbstring, intl, gd, curl
+          coverage: none
+      - name: Cliente de BD y usuario de pruebas limitado a brujula_test_%
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq mariadb-client
+          printf '[client]\nskip-ssl\n' > ~/.my.cnf
+          mysql -h 127.0.0.1 -u root -pci-root-only -e "CREATE USER 'brujula_test'@'%' IDENTIFIED BY 'ci-only-password'; GRANT ALL PRIVILEGES ON \`brujula\\_test\\_%\`.* TO 'brujula_test'@'%'; FLUSH PRIVILEGES;"
+      - name: Lint
+        run: find . -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null && php -l console
+      - name: Suite completa
+        env:
+          APP_TEST_DB_HOST: 127.0.0.1
+          APP_TEST_DB_USER: brujula_test
+          APP_TEST_DB_PASSWORD: ci-only-password
+          CRM_MYSQL_BIN: /usr/bin
+        run: php tests/run.php
+
+  publish:
+    name: Publicar
+    needs: [build, verify]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: paquete
+          path: dist
+      - name: Release en GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          V="${TAG#v}"
+          PRE=""; case "$TAG" in *-*) PRE="--prerelease";; esac
+          {
+            echo "**Instalación:** descomprime el zip en tu hosting (en la raíz o en una subcarpeta), crea una base de datos vacía y abre la dirección en el navegador. La clave de instalación está en \`storage/install.key\`. No hace falta configurar ningún cron."
+            echo
+            awk -v v="$V" '$0 ~ "^## \\[" v "\\]" {p=1; next} /^## \[/ {p=0} p' CHANGELOG.md
+            echo
+            echo "SHA-256:"
+            echo '```'
+            cat dist/*.sha256
+            echo '```'
+          } > notes.md
+          gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --title "Brújula CRM ${V}" --notes-file notes.md --verify-tag $PRE

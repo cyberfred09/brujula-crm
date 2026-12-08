@@ -3,3 +3,10 @@
 console text eol=lf
 *.png binary
 public/assets/vendor/** -text
+*.svg text eol=lf
+
+# Fuera del paquete de release (git archive): solo para desarrollo
+/.github export-ignore
+/tests export-ignore
+/CLAUDE.md export-ignore
+/.gitattributes export-ignore
