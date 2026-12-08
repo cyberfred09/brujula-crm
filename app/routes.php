@@ -86,6 +86,7 @@ return static function (Router $router): void {
 
         $r->get('/paises', [PaisController::class, 'index'], 'paises')->can('catalogos.gestionar');
         $r->post('/paises/guardar', [PaisController::class, 'guardar'])->can('catalogos.gestionar');
+        $r->post('/paises/cargar-todos', [PaisController::class, 'cargarTodos'])->can('catalogos.gestionar');
         $r->post('/paises/{id:\d+}/eliminar', [PaisController::class, 'eliminar'])->can('catalogos.gestionar');
 
         $r->get('/dashboard', [DashboardController::class, 'index'], 'dashboard')->can('dashboard.ver');

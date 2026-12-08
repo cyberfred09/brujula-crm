@@ -14,7 +14,6 @@ use App\Domain\Crm\Margen;
 use App\Domain\Crm\Monedas;
 use App\Domain\Crm\TipoCambioService;
 use App\Domain\Crm\OportunidadRepository;
-use App\Domain\Crm\PaisRepository;
 use App\Domain\Crm\ProveedorRepository;
 use App\Domain\Crm\VendedorRepository;
 use App\Http\CrmView;
@@ -39,7 +38,6 @@ final class OportunidadController extends CrmController
         private readonly ProveedorRepository $proveedores,
         private readonly VendedorRepository $vendedores,
         private readonly DepartamentoRepository $departamentos,
-        private readonly PaisRepository $paises,
         private readonly TipoCambioService $tiposCambio,
     ) {
         parent::__construct($view, $audit, $rbac);
@@ -195,7 +193,6 @@ final class OportunidadController extends CrmController
             throw new HttpException(422, 'Ya existe una oportunidad con ese número de oferta.');
         }
         $data['anio'] = substr((string) ($data['fecha_emision'] ?? date('Y-m-d')), 0, 4);
-        $data['pais_id'] = $this->paises->find(1) !== null ? 1 : null; // como en v0: España por defecto
         $data += $this->tipoCambio($data['moneda']);
         $id = $this->ops->crear($data, $this->usuario($request));
         $this->audit($request, 'oportunidad.created', 'oportunidad', $id, array_filter($data, static fn ($v): bool => $v !== null));

@@ -15,6 +15,7 @@ defined('APP_ENTRY') || exit;
   <ul>
     <li>Base de datos creada (sin datos de ejemplo) y roles iniciales cargados (Lectura, Comercial, Jefe de ventas, Administrador).</li>
     <li>Datos y logo de tu empresa guardados.</li>
+    <?php if (!empty($paises)): ?><li>Países del mundo cargados (249).</li><?php endif; ?>
     <li>Tareas automáticas activadas (tipos de cambio y verificación de la auditoría): no necesitas configurar ningún cron.</li>
     <li>Configuración guardada en <code>config/app.php</code> y <code>config/database.php</code> con permisos 0600.</li>
     <li>Clave de cifrado <code>APP_KEY</code> generada.</li>

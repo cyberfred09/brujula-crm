@@ -8,6 +8,7 @@ use App\Core\Http\Request;
 use App\Core\Http\Response;
 use App\Core\Security\AuditTrail;
 use App\Core\Security\Rbac;
+use App\Domain\Crm\PaisesDelMundo;
 use App\Domain\Crm\PaisRepository;
 use App\Http\CrmView;
 
@@ -28,9 +29,21 @@ final class PaisController extends CrmController
             'paises' => $this->paises->listar($buscar),
             'buscar' => $buscar,
             'ok' => (string) $request->query('ok', ''),
+            'nuevos' => (int) $request->query('n', 0),
+            'faltan' => count(PaisesDelMundo::LISTA) - $this->paises->codigosDelMundo(),
             'err' => (string) $request->query('err', ''),
         ], ['title' => 'Países', 'active' => 'paises', 'js' => ['paises.js'],
             'btnNuevo' => ['label' => 'Nuevo País', 'modal' => '#modalPais', 'action' => 'pais-nuevo']]);
+    }
+
+    /** Añade los países de ISO 3166-1 que falten (no toca los existentes). */
+    public function cargarTodos(Request $request): Response
+    {
+        $nuevos = $this->paises->cargarDelMundo();
+        if ($nuevos > 0) {
+            $this->audit($request, 'pais.world_loaded', 'pais', '-', ['added' => $nuevos]);
+        }
+        return $this->redirect($request, '/paises', ['ok' => 'world', 'n' => $nuevos]);
     }
 
     public function guardar(Request $request): Response

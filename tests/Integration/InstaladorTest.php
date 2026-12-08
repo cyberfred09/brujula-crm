@@ -76,7 +76,8 @@ final class InstaladorTest extends TestCase
                  'email' => 'hola@nandu.test', 'direccion' => "Calle Mayor 1\n28001 Madrid", 'logo' => $logo],
                 ['username' => 'admin', 'email' => 'admin@nandu.test', 'nombre_completo' => 'Ada Admin', 'password' => 'una-clave-larga-123'],
                 '127.0.0.1',
-                'test'
+                'test',
+                true
             );
 
             // Configuración 0600, bloqueo creado y clave de instalación eliminada.
@@ -89,13 +90,14 @@ final class InstaladorTest extends TestCase
             $this->assertTrue(is_file("{$root}/storage/installed.lock"));
             $this->assertFalse(is_file($installer->keyPath()), 'clave de instalación borrada');
 
-            // Empresa con su logo, administrador y auditoría; ningún dato de negocio.
+            // Empresa con su logo, administrador y auditoría; solo los datos que se pidieron.
             $empresa = (new EmpresaRepository($db))->obtener();
             $this->assertSame('Talleres Ñandú S.L.', $empresa['nombre']);
             $this->assertSame($logo, $empresa['logo']);
             $this->assertSame('admin', $db->scalar('SELECT username FROM usuarios WHERE id = ?', [$adminId]));
             $this->assertSame('system.installed', $db->scalar('SELECT action FROM audit_logs ORDER BY id LIMIT 1'));
-            foreach (['paises', 'estado_proceso', 'status_oferta', 'clientes', 'oportunidades'] as $tabla) {
+            $this->assertSame(249, (int) $db->scalar('SELECT COUNT(*) FROM paises'), 'países del mundo, porque se pidieron');
+            foreach (['estado_proceso', 'status_oferta', 'clientes', 'oportunidades'] as $tabla) {
                 $this->assertSame(0, (int) $db->scalar("SELECT COUNT(*) FROM {$tabla}"), "{$tabla} vacía");
             }
 
