@@ -24,7 +24,7 @@ Se instala desde el navegador, sin terminal ni cron.</p>
 
 ## Requisitos
 - PHP 8.2+ con `pdo_mysql`, `mbstring`, `json`, `ctype` (recomendadas: `gd`, `curl`, `intl`, `sodium`).
-- MariaDB 10.4+ o MySQL 8+.
+- MariaDB 10.4+ o MySQL 8+ (sin privilegios especiales: basta un usuario con permisos sobre su base).
 - Apache con `mod_rewrite` (vale un hosting compartido, también en una subcarpeta).
 
 ## Instalación

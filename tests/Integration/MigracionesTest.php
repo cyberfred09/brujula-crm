@@ -82,11 +82,17 @@ final class MigracionesTest extends TestCase
         $this->assertSame(null, $audit->verify(), 'cadena íntegra');
 
         $last = (int) $db->scalar('SELECT MAX(id) FROM audit_logs');
-        $this->assertThrows(\PDOException::class, fn () => $db->execute("UPDATE audit_logs SET action = 'x' WHERE id = ?", [$last]));
-        $this->assertThrows(\PDOException::class, fn () => $db->execute('DELETE FROM audit_logs WHERE id = ?', [$last]));
-
-        // Manipulación saltándose los triggers (como haría alguien con acceso de administrador a la BD).
-        $db->exec('DROP TRIGGER trg_audit_logs_no_update');
+        $triggers = (int) $db->scalar("SELECT COUNT(*) FROM information_schema.triggers WHERE trigger_schema = DATABASE() AND event_object_table = 'audit_logs'");
+        if ($triggers === 0) {
+            // Servidor sin permiso para triggers (MySQL con binlog y sin SUPER): solo queda la cadena de hashes.
+            echo "\n  (triggers append-only omitidos por el servidor: se verifica solo la cadena de hashes)\n";
+        } else {
+            $this->assertSame(2, $triggers);
+            $this->assertThrows(\PDOException::class, fn () => $db->execute("UPDATE audit_logs SET action = 'x' WHERE id = ?", [$last]));
+            $this->assertThrows(\PDOException::class, fn () => $db->execute('DELETE FROM audit_logs WHERE id = ?', [$last]));
+            // Manipulación saltándose los triggers (como haría alguien con acceso de administrador a la BD).
+            $db->exec('DROP TRIGGER trg_audit_logs_no_update');
+        }
         try {
             $db->execute("UPDATE audit_logs SET entity_id = '999' WHERE id = ?", [$last - 1]);
             $this->assertSame($last - 1, $audit->verify(), 'verify() señala la fila manipulada');
@@ -94,7 +100,7 @@ final class MigracionesTest extends TestCase
             $db->execute("UPDATE audit_logs SET entity_id = '-' WHERE id = ?", [$last - 1]);
             $sql = (string) file_get_contents(APP_ROOT . '/database/migrations/0001_esquema_inicial.sql');
             foreach (SqlSplitter::split($sql) as $statement) {
-                if (str_starts_with($statement, 'CREATE TRIGGER `trg_audit_logs_no_update`')) {
+                if ($triggers > 0 && str_starts_with($statement, 'CREATE TRIGGER `trg_audit_logs_no_update`')) {
                     $db->exec($statement);
                 }
             }
@@ -105,20 +111,37 @@ final class MigracionesTest extends TestCase
     public function testHistorialDeOportunidadRegistraUsuarioYNota(): void
     {
         TestDatabase::rollback(function (Connection $db): void {
-            $db->exec("SET @crm_usuario = 'ana', @crm_nota = 'Movido desde Kanban'");
-            $id = (int) $db->insert('oportunidades', [
+            $ops = new \App\Domain\Crm\OportunidadRepository($db);
+            $id = $ops->crear([
                 'nro_oferta' => 'T-0001', 'fecha_emision' => '2026-12-01', 'referencia' => 'Prueba',
-                'estado_proceso_id' => 1, 'status_oferta_id' => 1,
-            ]);
-            $db->execute('UPDATE oportunidades SET estado_proceso_id = 2, monto_rechazado = 10 WHERE id = ?', [$id]);
-            $db->exec('SET @crm_usuario = NULL, @crm_nota = NULL');
+                'estado_proceso_id' => 1, 'status_oferta_id' => 1, 'monto_ofertado' => '1000',
+            ], 'ana');
+            $ops->moverProceso($id, 2, 'ana');
+            $ops->actualizar($id, ['monto_rechazado' => '10', 'monto_ofertado' => '1000.00', 'referencia' => 'Otra'], 'luis');
+            $ops->actualizar($id, ['monto_rechazado' => '10'], 'luis'); // sin cambios: sin eventos
 
-            $log = $db->select('SELECT tipo_evento, campo, usuario, nota FROM oportunidad_log WHERE oportunidad_id = ? ORDER BY id', [$id]);
+            $log = $db->select('SELECT tipo_evento, campo, valor_anterior, valor_nuevo, usuario, nota FROM oportunidad_log WHERE oportunidad_id = ? ORDER BY id', [$id]);
             $this->assertSame(['CREACION', 'CAMBIO_PROCESO', 'CAMBIO_MONTO'], array_column($log, 'tipo_evento'));
-            $this->assertSame(['ana', 'ana', 'ana'], array_column($log, 'usuario'));
-            $this->assertSame('Movido desde Kanban', $log[1]['nota']);
-            $this->assertSame('monto_rechazado', $log[2]['campo']);
+            $this->assertSame(['ana', 'ana', 'luis'], array_column($log, 'usuario'));
+            $this->assertSame('Oportunidad creada: Prueba', $log[0]['nota']);
+            $this->assertSame(['1', '2', 'Movido desde Kanban'], [$log[1]['valor_anterior'], $log[1]['valor_nuevo'], $log[1]['nota']]);
+            $this->assertSame(['monto_rechazado', null, '10.00'], [$log[2]['campo'], $log[2]['valor_anterior'], $log[2]['valor_nuevo']]);
         });
+    }
+
+    public function testSentenciasOpcionalesSoloSeOmitenPorPrivilegios(): void
+    {
+        $sql = "CREATE TABLE a (id INT);\n-- brujula:opcional\nDELIMITER $$\nCREATE TRIGGER t BEFORE DELETE ON a FOR EACH ROW BEGIN\n  SET @x = 1;\nEND$$\nDELIMITER ;\n-- comentario normal\nCREATE TABLE b (id INT);";
+        $partes = SqlSplitter::splitMarcado($sql);
+        $this->assertSame([false, true, false], array_column($partes, 1));
+        $this->assertTrue(str_starts_with($partes[1][0], 'CREATE TRIGGER t'));
+        $this->assertSame(3, count(SqlSplitter::split($sql)));
+        // En la migración inicial solo son opcionales los triggers append-only de la auditoría.
+        $opcionales = array_filter(SqlSplitter::splitMarcado((string) file_get_contents(APP_ROOT . '/database/migrations/0001_esquema_inicial.sql')), static fn (array $p): bool => $p[1]);
+        $this->assertSame(2, count($opcionales));
+        foreach ($opcionales as [$sentencia]) {
+            $this->assertTrue(str_starts_with($sentencia, 'CREATE TRIGGER `trg_audit_logs_'), $sentencia);
+        }
     }
 
     public function testInstalacionNuevaNoTraeNingunDatoDeNegocio(): void

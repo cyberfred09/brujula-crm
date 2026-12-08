@@ -273,6 +273,7 @@ final class InstallerController
             'siteUrl' => rtrim($form['site_url'], '/') . '/',
             'email' => $form['username'],
             'secure' => $request->isSecure(),
+            'sinTriggers' => $this->installer->avisos() !== [],
         ]);
     }
 

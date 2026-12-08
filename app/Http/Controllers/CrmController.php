@@ -34,6 +34,12 @@ abstract class CrmController
         return (array) $request->attribute(AuthenticateMiddleware::USER_ATTRIBUTE);
     }
 
+    /** Nombre de usuario para el historial de oportunidades. */
+    protected function usuario(Request $request): string
+    {
+        return (string) ($this->user($request)['username'] ?? 'sistema');
+    }
+
     protected function userId(Request $request): int
     {
         return (int) $this->user($request)['id'];

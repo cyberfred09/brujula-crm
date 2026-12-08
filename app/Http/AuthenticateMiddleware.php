@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Http;
 
-use App\Core\Database\Connection;
 use App\Core\Http\HttpException;
 use App\Core\Http\MiddlewareInterface;
 use App\Core\Http\Request;
@@ -17,7 +16,6 @@ defined('APP_ENTRY') || exit;
  * Exige sesión iniciada con un usuario activo, con rol y con la sesión vigente.
  *
  * - Si el usuario se desactivó o cambió de rol (usuarios.sesion_version), la sesión se cierra.
- * - Fija @crm_usuario en la conexión: los triggers del historial registran quién hizo el cambio.
  */
 final class AuthenticateMiddleware implements MiddlewareInterface
 {
@@ -26,7 +24,6 @@ final class AuthenticateMiddleware implements MiddlewareInterface
     public function __construct(
         private readonly Auth $auth,
         private readonly UserRepository $users,
-        private readonly Connection $db,
     ) {
     }
 
@@ -47,7 +44,6 @@ final class AuthenticateMiddleware implements MiddlewareInterface
             return Response::redirect($request->url('/login') . $next . ($id !== null ? ($next === '' ? '?' : '&') . 'msg=expirada' : ''));
         }
 
-        $this->db->execute('SET @crm_usuario = ?, @crm_nota = NULL', [(string) $user['username']]);
         return $next($request->withAttribute(self::USER_ATTRIBUTE, $user));
     }
 }

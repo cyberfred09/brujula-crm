@@ -141,27 +141,34 @@ final class OportunidadRepository
         );
     }
 
-    /** @param array<string, mixed> $data */
-    public function crear(array $data): int
+    /** Alta con su evento de historial. @param array<string, mixed> $data */
+    public function crear(array $data, string $usuario): int
     {
-        return (int) $this->db->insert('oportunidades', $data);
-    }
-
-    /** @param array<string, mixed> $data */
-    public function actualizar(int $id, array $data): void
-    {
-        $sets = implode(', ', array_map(static fn (string $c): string => "{$c} = ?", array_keys($data)));
-        $this->db->execute("UPDATE oportunidades SET {$sets}, updated_at = NOW() WHERE id = ?", [...array_values($data), $id]);
-    }
-
-    /** Cambio de etapa desde el Kanban (el trigger registra el historial con @crm_nota). */
-    public function moverProceso(int $id, int $estado): void
-    {
-        $this->db->transaction(function (Connection $db) use ($id, $estado): void {
-            $db->execute("SET @crm_nota = 'Movido desde Kanban'");
-            $db->execute('UPDATE oportunidades SET estado_proceso_id = ?, updated_at = NOW() WHERE id = ?', [$estado, $id]);
-            $db->execute('SET @crm_nota = NULL');
+        return (int) $this->db->transaction(function (Connection $db) use ($data, $usuario): int {
+            $id = (int) $db->insert('oportunidades', $data);
+            (new HistorialOportunidad($db))->creacion($id, $usuario);
+            return $id;
         });
+    }
+
+    /** Actualización con un evento de historial por campo clave cambiado. @param array<string, mixed> $data */
+    public function actualizar(int $id, array $data, string $usuario, ?string $nota = null): void
+    {
+        $this->db->transaction(function (Connection $db) use ($id, $data, $usuario, $nota): void {
+            $historial = new HistorialOportunidad($db);
+            $antes = $historial->estado($id);
+            $sets = implode(', ', array_map(static fn (string $c): string => "{$c} = ?", array_keys($data)));
+            $db->execute("UPDATE oportunidades SET {$sets}, updated_at = NOW() WHERE id = ?", [...array_values($data), $id]);
+            if ($antes !== null) {
+                $historial->cambios($antes, $usuario, $nota);
+            }
+        });
+    }
+
+    /** Cambio de etapa desde el Kanban. */
+    public function moverProceso(int $id, int $estado, string $usuario): void
+    {
+        $this->actualizar($id, ['estado_proceso_id' => $estado], $usuario, 'Movido desde Kanban');
     }
 
     public function eliminar(int $id): void

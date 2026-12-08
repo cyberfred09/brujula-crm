@@ -64,6 +64,9 @@ try {
             // Seeder idempotente: una actualización recibe los permisos nuevos.
             RbacSeeder::run($db);
             $out($applied === [] ? 'Nada que migrar (objetivo: ' . ($target ?? 'todas') . ').' : 'Aplicadas: ' . implode(', ', $applied));
+            foreach ($runner->avisos() as $aviso) {
+                $out('Aviso: ' . $aviso);
+            }
             break;
 
         case 'migrate:status':

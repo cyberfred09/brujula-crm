@@ -55,6 +55,9 @@ con catálogos propios de prueba (`tests/CatalogosDePrueba.php`).
 - **Ningún id fijo de catálogos** en el código: aceptada/rechazada/en curso por `status_oferta.tipo` y
   cierre por `estado_proceso.es_final` (`Margen::aceptada()`, `cerrada()`, `vencida()`, `Margen::*_SQL`; ADR 0010).
 - **Sin datos de negocio precargados**: los seeders solo crean roles y permisos (ADR 0006).
+- **Ningún trigger obligatorio** (MySQL con binlog no los permite sin SUPER): la lógica va en la aplicación;
+  un trigger solo como defensa extra y precedido de `-- brujula:opcional` (ADR 0011). El historial de
+  oportunidades lo escribe `OportunidadRepository` (crear/actualizar/moverProceso con el usuario).
 - Oportunidades: respetar el alcance (`OportunidadRepository`; sin `ver_todas` solo las propias, 404 a lo ajeno).
 - Costes y márgenes solo con `oportunidades.ver_costes`. Totales en EUR con `Margen::aEur()` / `Margen::TASA_SQL`.
 - Toda acción que modifica datos se audita con `$this->audit(...)` (sin contraseñas ni hashes).
