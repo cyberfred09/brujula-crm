@@ -19,6 +19,14 @@
 ## v1.3 — actualizar desde el navegador ✅ (2026-12-08)
 - [x] Pantalla `/actualizar` para el administrador y «en mantenimiento» para el resto (ADR 0014).
 
+## v2 — informes A4 y Excel (propuesta, pendiente de aprobación)
+Especificación: `docs/especificaciones/v2-informes-e-importacion.md`.
+- [ ] V2-a Informes A4 con los dos logos: por vendedor, beneficio bruto, costes, por departamento.
+- [ ] V2-b Resumen ejecutivo, embudo, seguimiento de vencidas, por cliente, ganadas/perdidas, por país y moneda; ficha imprimible.
+- [ ] V2-c Exportar oportunidades y directorio a Excel (.xlsx).
+- [ ] V2-d Importar oportunidades desde Excel/CSV con plantilla y vista previa.
+- [ ] V2-e Importar clientes, vendedores, contactos y proveedores.
+
 ## v1.x — siguientes pasos
 - [ ] Revisión de seguridad completa de la v1.0 (`/estandar:revision-seguridad`) y su informe en `docs/seguridad/`.
 - [ ] Traducción de la interfaz (i18n) empezando por inglés.
