@@ -36,6 +36,7 @@ final class RbacSeeder
         'equipo.gestionar'            => ['equipo', 'Gestionar el equipo comercial (vendedores)'],
         'catalogos.gestionar'         => ['catalogos', 'Gestionar países, departamentos, etapas del proceso y estados de la oferta'],
         'ajustes.gestionar'           => ['ajustes', 'Cambiar los datos y el logo de la empresa'],
+        'informes.ver'                 => ['informes', 'Ver e imprimir informes (cada usuario, con el alcance de sus oportunidades)'],
         'dashboard.ver'               => ['dashboard', 'Ver el dashboard de KPIs de todo el equipo'],
         'usuarios.gestionar'          => ['usuarios', 'Gestionar usuarios y sus roles'],
         'auditoria.ver'               => ['auditoria', 'Consultar el registro de auditoría'],
@@ -46,7 +47,7 @@ final class RbacSeeder
     ];
     private const COMERCIAL = [
         ...self::LECTURA,
-        'oportunidades.crear', 'oportunidades.editar', 'oportunidades.ver_costes',
+        'oportunidades.crear', 'oportunidades.editar', 'oportunidades.ver_costes', 'informes.ver',
     ];
 
     /** @var array<string, array{0: string, 1: string, 2: list<string>}> slug => [nombre, descripción, permisos] */

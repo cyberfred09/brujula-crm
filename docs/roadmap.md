@@ -19,7 +19,7 @@
 ## v1.3 — actualizar desde el navegador ✅ (2026-12-08)
 - [x] Pantalla `/actualizar` para el administrador y «en mantenimiento» para el resto (ADR 0014).
 
-## v2 — informes A4 y Excel (propuesta, pendiente de aprobación)
+## v2 — informes A4 y Excel (aprobada el 2026-12-08; se publica entera como 2.0.0)
 Especificación: `docs/especificaciones/v2-informes-e-importacion.md`.
 - [ ] V2-a Informes A4 con los dos logos: por vendedor, beneficio bruto, costes, por departamento.
 - [ ] V2-b Resumen ejecutivo, embudo, seguimiento de vencidas, por cliente, ganadas/perdidas, por país y moneda; ficha imprimible.

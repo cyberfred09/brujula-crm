@@ -172,8 +172,21 @@ final class MigracionesTest extends TestCase
         foreach ([['V-1', 'USD'], ['V-2', 'USD'], ['V-3', 'CLP'], ['V-4', 'EUR']] as [$nro, $moneda]) {
             $db->insert('oportunidades', ['nro_oferta' => $nro, 'moneda' => $moneda]);
         }
-        $this->assertSame(['0002_monedas'], $runner->migrate());
+        $this->assertSame(['0002_monedas', '0003_permiso_informes'], $runner->migrate());
         $this->assertSame(['CLP', 'EUR', 'USD'], array_column($db->select('SELECT codigo FROM monedas WHERE activa = 1 ORDER BY codigo'), 'codigo'));
+    }
+
+    public function testActualizarDesde13ConcedeLosInformesALosRolesExistentes(): void
+    {
+        $db = TestDatabase::createEmpty();
+        $runner = new MigrationRunner($db, APP_ROOT . '/database/migrations');
+        $runner->migrate('0002_monedas');
+        \App\Domain\User\RbacSeeder::run($db); // instalación 1.3 (el seeder de entonces no tenía informes.ver)
+        $db->execute("DELETE FROM permissions WHERE name = 'informes.ver'");
+        $this->assertSame(['0003_permiso_informes'], $runner->migrate());
+        $roles = array_column($db->select("SELECT r.slug FROM role_permissions rp JOIN roles r ON r.id = rp.role_id
+            JOIN permissions p ON p.id = rp.permission_id WHERE p.name = 'informes.ver' ORDER BY r.slug"), 'slug');
+        $this->assertSame(['comercial', 'jefe-ventas'], $roles, 'lectura no; el administrador ya lo tiene por el comodín');
     }
 
     public function testEsquemaSinIdsFijosNiTablasHeredadas(): void

@@ -226,7 +226,8 @@ final class OportunidadRepository
     }
 
     /** @return array{0: string, 1: list<int>} condición SQL de alcance sobre el alias dado */
-    private static function alcance(string $alias, ?int $alcance): array
+    /** Condición SQL del alcance de un usuario (null = todo el equipo). @return array{0: string, 1: list<int>} */
+    public static function alcance(string $alias, ?int $alcance): array
     {
         if ($alcance === null) {
             return ['1=1', []];

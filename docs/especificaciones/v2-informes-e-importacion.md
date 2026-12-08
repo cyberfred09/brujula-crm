@@ -1,6 +1,6 @@
 # v2 — Informes A4 imprimibles y exportación/importación con Excel
 
-- Estado: **propuesta** (pendiente de aprobación; las decisiones abiertas están al final)
+- Estado: **aprobada** el 2026-12-08 (decisiones en el apartado 6)
 - Fecha: 2026-12-08 · Parte de Brújula CRM 1.3.0
 
 ## 1. Objetivo
@@ -131,9 +131,15 @@ Orden recomendado (la pantalla lo indica): contactos → clientes y proveedores 
 | **V2-e** | Importación de clientes, vendedores, contactos y proveedores (+ NIF si se aprueba). |
 | **v2.0.0** | Revisión de seguridad, instalación limpia y actualización desde 1.3 verificadas, release. |
 
-Cada hito se publica como versión 1.x intermedia o queda en `develop` hasta la 2.0 (decisión E).
+Los hitos se integran en `develop` y se publican juntos en la 2.0.0 (decisión E).
 
-## 6. Decisiones abiertas
+## 6. Decisiones (aprobadas el 2026-12-08)
+
+**A** impresión del navegador · **B** sí, NIF/CIF opcional · **C** error en la fila · **D** omitir por defecto,
+actualizar como opción · **E** todo junto en la **v2.0.0** (los hitos se integran en `develop`) · **F** sí, los 6
+campos también en el alta manual (las oportunidades antiguas los completan al editarse).
+
+Planteamiento original:
 - **A. PDF:** ¿impresión del navegador (recomendado) o PDF generado en el servidor?
 - **B. NIF/CIF:** ¿añadir un campo de identificación fiscal opcional a clientes y proveedores? Evita
   duplicados al importar (dos clientes con el mismo nombre). Recomendado: sí.
