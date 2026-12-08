@@ -45,7 +45,7 @@ final class InformeRepository
               FROM oportunidades o JOIN vendedores v ON v.id = o.comercial_id
              WHERE {$where}
              GROUP BY v.id, v.nombre, v.apellidos
-             ORDER BY ganado DESC, ofertado DESC", $p));
+             ORDER BY ganado DESC, ofertado DESC, nombre", $p));
     }
 
     /** Hoja individual de un comercial. @return array<string, mixed>|null */
@@ -66,12 +66,12 @@ final class InformeRepository
         $top = $this->db->select("SELECT o.nro_oferta, o.referencia, c.nombre AS cliente, o.fecha_emision,
                 (({$precio}) / {$t}) AS importe
               FROM oportunidades o LEFT JOIN clientes c ON c.id = o.cliente_id
-             WHERE {$where} AND {$acep} ORDER BY importe DESC LIMIT " . self::TOP, $p);
+             WHERE {$where} AND {$acep} ORDER BY importe DESC, o.fecha_emision, o.id LIMIT " . self::TOP, $p);
         $abiertas = $this->db->select("SELECT o.nro_oferta, o.referencia, c.nombre AS cliente, o.fecha_vencimiento,
                 (o.monto_ofertado / {$t}) AS importe, ep.nombre AS etapa
               FROM oportunidades o LEFT JOIN clientes c ON c.id = o.cliente_id LEFT JOIN estado_proceso ep ON ep.id = o.estado_proceso_id
              WHERE {$where} AND " . Margen::EN_CURSO_SQL . ' AND NOT ' . Margen::FINAL_SQL . '
-             ORDER BY importe DESC LIMIT ' . self::TOP, $p);
+             ORDER BY importe DESC, o.fecha_emision, o.id LIMIT ' . self::TOP, $p);
 
         return ['vendedor' => $v, 'kpi' => $kpi, 'anterior' => $anterior, 'mensual' => $this->mensual($f), 'top' => $top, 'abiertas' => $abiertas];
     }
@@ -94,9 +94,9 @@ final class InformeRepository
                 SUM({$precio} - {$coste}) AS beneficio FROM oportunidades o WHERE {$where} GROUP BY mes", $p, ['venta', 'coste', 'beneficio']);
         $campos = "o.nro_oferta, o.referencia, c.nombre AS cliente, {$precio} AS venta, {$coste} AS coste, {$precio} - {$coste} AS beneficio";
         $top = $this->db->select("SELECT {$campos} FROM oportunidades o LEFT JOIN clientes c ON c.id = o.cliente_id
-             WHERE {$where} ORDER BY beneficio DESC LIMIT " . self::TOP, $p);
+             WHERE {$where} ORDER BY beneficio DESC, o.fecha_emision, o.id LIMIT " . self::TOP, $p);
         $negativas = $this->db->select("SELECT {$campos} FROM oportunidades o LEFT JOIN clientes c ON c.id = o.cliente_id
-             WHERE {$where} AND {$precio} - {$coste} < 0 ORDER BY beneficio LIMIT " . self::TOP, $p);
+             WHERE {$where} AND {$precio} - {$coste} < 0 ORDER BY beneficio, o.fecha_emision, o.id LIMIT " . self::TOP, $p);
 
         return ['total' => $this->numeros($total), 'mensual' => $mensual, 'top' => $top, 'negativas' => $negativas,
             'sinCoste' => $this->sinCoste($f)];
@@ -118,7 +118,7 @@ final class InformeRepository
               FROM oportunidades o WHERE {$where} GROUP BY mes", $p, ['coste', 'venta']);
         $agrupado = fn (string $etiqueta, string $join, string $grupo): array => $this->topConResto($this->db->select(
             "SELECT {$etiqueta} AS etiqueta, COUNT(*) AS n, SUM({$coste}) AS coste, SUM({$precio}) AS venta
-               FROM oportunidades o {$join} WHERE {$where} GROUP BY {$grupo} ORDER BY coste DESC", $p));
+               FROM oportunidades o {$join} WHERE {$where} GROUP BY {$grupo} ORDER BY coste DESC, etiqueta", $p));
 
         return [
             'total' => $this->numeros($total),
@@ -171,7 +171,7 @@ final class InformeRepository
         $top = fn (string $campo, string $join, string $grupo): array => $this->db->select(
             "SELECT {$campo} AS nombre, COUNT(*) AS ofertas,
                     COALESCE(SUM(CASE WHEN " . Margen::ACEPTADA_SQL . ' THEN ((' . Margen::PRECIO_SQL . ") / {$t}) END), 0) AS ganado
-               FROM oportunidades o {$join} WHERE {$where} GROUP BY {$grupo} ORDER BY ganado DESC LIMIT 5", $p);
+               FROM oportunidades o {$join} WHERE {$where} GROUP BY {$grupo} ORDER BY ganado DESC, nombre LIMIT 5", $p);
 
         return [
             'kpi' => $kpi,
@@ -243,7 +243,7 @@ final class InformeRepository
                 SUM(CASE WHEN o.fecha_vencimiento >= CURDATE() THEN 1 ELSE 0 END) AS por_vencer,
                 COALESCE(SUM(o.monto_ofertado / {$t}), 0) AS importe
               FROM oportunidades o LEFT JOIN vendedores v ON v.id = o.comercial_id
-             WHERE {$where} GROUP BY v.id, v.nombre, v.apellidos ORDER BY vencidas DESC, importe DESC", $p);
+             WHERE {$where} GROUP BY v.id, v.nombre, v.apellidos ORDER BY vencidas DESC, importe DESC, comercial", $p);
         return ['vencidas' => $vencidas, 'porVencer' => $porVencer, 'porComercial' => $porComercial, 'dias' => $dias];
     }
 
@@ -255,7 +255,7 @@ final class InformeRepository
         [$where, $p] = $f->where();
         $filas = $this->normalizar($this->db->select("SELECT c.id, c.nombre, {$this->agregados()}
               FROM oportunidades o JOIN clientes c ON c.id = o.cliente_id
-             WHERE {$where} GROUP BY c.id, c.nombre ORDER BY ganado DESC, ofertado DESC", $p));
+             WHERE {$where} GROUP BY c.id, c.nombre ORDER BY ganado DESC, ofertado DESC, nombre", $p));
         $total = array_sum(array_column($filas, 'ganado'));
         $top5 = array_sum(array_column(array_slice($filas, 0, 5), 'ganado'));
         $inactivos = $this->db->select("SELECT c.nombre, MAX(o.fecha_emision) AS ultima
@@ -263,7 +263,7 @@ final class InformeRepository
              WHERE c.activo = 1
              GROUP BY c.id, c.nombre
             HAVING MAX(o.fecha_emision) IS NULL OR MAX(o.fecha_emision) < DATE_SUB(CURDATE(), INTERVAL 12 MONTH)
-             ORDER BY MAX(o.fecha_emision) IS NULL, MAX(o.fecha_emision) DESC");
+             ORDER BY MAX(o.fecha_emision) IS NULL, MAX(o.fecha_emision) DESC, c.nombre");
         return ['filas' => $filas, 'totalGanado' => $total, 'concentracion' => $total > 0 ? $top5 / $total : null,
             'conVentas' => count(array_filter($filas, static fn (array $r): bool => $r['ganado'] > 0)), 'inactivos' => $inactivos];
     }
@@ -281,7 +281,7 @@ final class InformeRepository
                 COALESCE(SUM(CASE WHEN " . Margen::RECHAZADA_SQL . " THEN o.monto_ofertado / {$t} END), 0) AS perdido,
                 COALESCE(SUM(o.monto_rechazado / {$t}), 0) AS rechazado";
         $grupo = fn (string $etiqueta, string $join, string $por): array => array_map([$this, 'cerradas'], $this->db->select(
-            "SELECT {$etiqueta} AS nombre, {$agg} FROM oportunidades o {$join} WHERE {$where} GROUP BY {$por} ORDER BY ganado DESC", $p));
+            "SELECT {$etiqueta} AS nombre, {$agg} FROM oportunidades o {$join} WHERE {$where} GROUP BY {$por} ORDER BY ganado DESC, nombre", $p));
         $total = $this->cerradas($this->db->selectOne("SELECT {$agg} FROM oportunidades o WHERE {$where}", $p) ?? []);
         return [
             'total' => $total,
@@ -313,7 +313,7 @@ final class InformeRepository
         [$where, $p] = $f->where();
         $porPais = $this->normalizar($this->db->select("SELECT COALESCE(pa.nombre, '(sin país)') AS nombre, pa.codigo, {$this->agregados()}
               FROM oportunidades o LEFT JOIN clientes c ON c.id = o.cliente_id LEFT JOIN paises pa ON pa.id = c.pais_id
-             WHERE {$where} GROUP BY pa.id, pa.nombre, pa.codigo ORDER BY ganado DESC, ofertado DESC", $p));
+             WHERE {$where} GROUP BY pa.id, pa.nombre, pa.codigo ORDER BY ganado DESC, ofertado DESC, nombre", $p));
         $t = Margen::TASA_SQL;
         $acep = Margen::ACEPTADA_SQL;
         $precio = Margen::PRECIO_SQL;
@@ -323,7 +323,7 @@ final class InformeRepository
                 COALESCE(SUM(CASE WHEN {$acep} THEN ({$precio}) / {$t} END), 0) AS ganado_eur,
                 SUM(CASE WHEN {$t} IS NULL THEN 1 ELSE 0 END) AS sin_tasa,
                 AVG(CASE WHEN o.moneda <> 'EUR' THEN o.tasa_eur END) AS tasa_media
-              FROM oportunidades o WHERE {$where} GROUP BY o.moneda ORDER BY ganado_eur DESC", $p);
+              FROM oportunidades o WHERE {$where} GROUP BY o.moneda ORDER BY ganado_eur DESC, o.moneda", $p);
         return ['porPais' => $porPais, 'porMoneda' => $porMoneda];
     }
 
@@ -406,7 +406,7 @@ final class InformeRepository
         [$where, $p] = $f->where([Margen::ACEPTADA_SQL, 'o.monto_coste IS NULL']);
         $total = $this->db->selectOne("SELECT COUNT(*) AS n, COALESCE(SUM({$precio}), 0) AS importe FROM oportunidades o WHERE {$where}", $p);
         $lista = $this->db->select("SELECT o.nro_oferta, o.referencia, c.nombre AS cliente, {$precio} AS venta
-              FROM oportunidades o LEFT JOIN clientes c ON c.id = o.cliente_id WHERE {$where} ORDER BY venta DESC LIMIT 5", $p);
+              FROM oportunidades o LEFT JOIN clientes c ON c.id = o.cliente_id WHERE {$where} ORDER BY venta DESC, o.fecha_emision, o.id LIMIT 5", $p);
         return ['n' => (int) ($total['n'] ?? 0), 'importe' => (float) ($total['importe'] ?? 0), 'lista' => $lista];
     }
 
