@@ -20,6 +20,11 @@ defined('APP_ENTRY') || exit;
     <li>Clave de cifrado <code>APP_KEY</code> generada.</li>
     <li>Instalador bloqueado mediante <code>storage/installed.lock</code> y clave de instalación eliminada.</li>
     <li>Instalación registrada en el log de auditoría.</li>
+    <?php if (!empty($sinTriggers)): ?>
+    <li>⚠ Tu servidor de base de datos no permite triggers a este usuario (habitual en MySQL con binlog), así
+      que el bloqueo adicional del log de auditoría en la base de datos no se ha creado. El CRM funciona igual
+      y la cadena de hashes sigue detectando cualquier manipulación (se verifica cada semana).</li>
+    <?php endif; ?>
   </ul>
 </div>
 

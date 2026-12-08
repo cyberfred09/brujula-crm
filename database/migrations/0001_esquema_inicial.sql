@@ -239,7 +239,7 @@ CREATE TABLE `oportunidad_log` (
   `estado_proceso_id` int(11) DEFAULT NULL COMMENT 'Estado del proceso en el momento del evento',
   `status_oferta_id` int(11) DEFAULT NULL COMMENT 'Status de la oferta en el momento del evento',
   `nota` text DEFAULT NULL COMMENT 'Texto libre para eventos manuales',
-  `usuario` varchar(100) DEFAULT 'sistema' COMMENT 'Usuario que generó el cambio (futuro)',
+  `usuario` varchar(100) DEFAULT 'sistema' COMMENT 'Usuario que hizo el cambio',
   `created_at` datetime NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`id`),
   KEY `oportunidad_id` (`oportunidad_id`),
@@ -292,108 +292,22 @@ CREATE TABLE `empresa` (
   CONSTRAINT `chk_empresa_unica` CHECK (`id` = 1)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Auditoría append-only e historial de oportunidades -------------------------
--- El historial registra el usuario real (@crm_usuario, lo fija la app al autenticar)
--- y una nota opcional (@crm_nota).
+-- Auditoría append-only ---------------------------------------------------------
+-- Defensa adicional en la propia BD. Opcional: con el binlog activo y sin SUPER (lo habitual en
+-- MySQL 8 y en hostings), el servidor no deja crear triggers; se omiten con un aviso y la cadena
+-- de hashes de audit_logs sigue detectando cualquier cambio (`console audit:verify`, tarea semanal).
+-- El historial de oportunidades (oportunidad_log) lo escribe la aplicación (OportunidadRepository).
+-- brujula:opcional
 DELIMITER $$
 CREATE TRIGGER `trg_audit_logs_no_update` BEFORE UPDATE ON `audit_logs` FOR EACH ROW BEGIN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'audit_logs es append-only: UPDATE no permitido';
 END$$
 DELIMITER ;
 
+-- brujula:opcional
 DELIMITER $$
 CREATE TRIGGER `trg_audit_logs_no_delete` BEFORE DELETE ON `audit_logs` FOR EACH ROW BEGIN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'audit_logs es append-only: DELETE no permitido';
-END$$
-DELIMITER ;
-
-DELIMITER $$
-CREATE TRIGGER `after_oportunidad_insert` AFTER INSERT ON `oportunidades` FOR EACH ROW BEGIN
-    INSERT INTO `oportunidad_log`
-        (oportunidad_id, tipo_evento, campo, valor_anterior, valor_nuevo,
-         estado_proceso_id, status_oferta_id, nota, usuario)
-    VALUES
-        (NEW.id, 'CREACION', NULL, NULL, NEW.nro_oferta,
-         NEW.estado_proceso_id, NEW.status_oferta_id,
-         CONCAT('Oportunidad creada: ', IFNULL(NEW.referencia, 'Sin referencia')),
-         COALESCE(@crm_usuario, 'sistema'));
-END$$
-DELIMITER ;
-
-DELIMITER $$
-CREATE TRIGGER `after_oportunidad_update` AFTER UPDATE ON `oportunidades` FOR EACH ROW BEGIN
-    IF NOT (OLD.estado_proceso_id <=> NEW.estado_proceso_id) THEN
-        INSERT INTO `oportunidad_log`
-            (oportunidad_id, tipo_evento, campo, valor_anterior, valor_nuevo,
-             estado_proceso_id, status_oferta_id, nota, usuario)
-        VALUES
-            (NEW.id, 'CAMBIO_PROCESO', 'estado_proceso_id', OLD.estado_proceso_id, NEW.estado_proceso_id,
-             NEW.estado_proceso_id, NEW.status_oferta_id, @crm_nota, COALESCE(@crm_usuario, 'sistema'));
-    END IF;
-    IF NOT (OLD.status_oferta_id <=> NEW.status_oferta_id) THEN
-        INSERT INTO `oportunidad_log`
-            (oportunidad_id, tipo_evento, campo, valor_anterior, valor_nuevo,
-             estado_proceso_id, status_oferta_id, nota, usuario)
-        VALUES
-            (NEW.id, 'CAMBIO_STATUS', 'status_oferta_id', OLD.status_oferta_id, NEW.status_oferta_id,
-             NEW.estado_proceso_id, NEW.status_oferta_id, @crm_nota, COALESCE(@crm_usuario, 'sistema'));
-    END IF;
-    IF NOT (OLD.monto_ofertado <=> NEW.monto_ofertado) THEN
-        INSERT INTO `oportunidad_log`
-            (oportunidad_id, tipo_evento, campo, valor_anterior, valor_nuevo,
-             estado_proceso_id, status_oferta_id, nota, usuario)
-        VALUES
-            (NEW.id, 'CAMBIO_MONTO', 'monto_ofertado', OLD.monto_ofertado, NEW.monto_ofertado,
-             NEW.estado_proceso_id, NEW.status_oferta_id, @crm_nota, COALESCE(@crm_usuario, 'sistema'));
-    END IF;
-    IF NOT (OLD.monto_aprobado <=> NEW.monto_aprobado) THEN
-        INSERT INTO `oportunidad_log`
-            (oportunidad_id, tipo_evento, campo, valor_anterior, valor_nuevo,
-             estado_proceso_id, status_oferta_id, nota, usuario)
-        VALUES
-            (NEW.id, 'CAMBIO_MONTO', 'monto_aprobado', OLD.monto_aprobado, NEW.monto_aprobado,
-             NEW.estado_proceso_id, NEW.status_oferta_id, @crm_nota, COALESCE(@crm_usuario, 'sistema'));
-    END IF;
-    IF NOT (OLD.monto_rechazado <=> NEW.monto_rechazado) THEN
-        INSERT INTO `oportunidad_log`
-            (oportunidad_id, tipo_evento, campo, valor_anterior, valor_nuevo,
-             estado_proceso_id, status_oferta_id, nota, usuario)
-        VALUES
-            (NEW.id, 'CAMBIO_MONTO', 'monto_rechazado', OLD.monto_rechazado, NEW.monto_rechazado,
-             NEW.estado_proceso_id, NEW.status_oferta_id, @crm_nota, COALESCE(@crm_usuario, 'sistema'));
-    END IF;
-    IF NOT (OLD.cliente_id <=> NEW.cliente_id) THEN
-        INSERT INTO `oportunidad_log`
-            (oportunidad_id, tipo_evento, campo, valor_anterior, valor_nuevo,
-             estado_proceso_id, status_oferta_id, nota, usuario)
-        VALUES
-            (NEW.id, 'CAMBIO_CLIENTE', 'cliente_id', OLD.cliente_id, NEW.cliente_id,
-             NEW.estado_proceso_id, NEW.status_oferta_id, @crm_nota, COALESCE(@crm_usuario, 'sistema'));
-    END IF;
-    IF NOT (OLD.proveedor_id <=> NEW.proveedor_id) THEN
-        INSERT INTO `oportunidad_log`
-            (oportunidad_id, tipo_evento, campo, valor_anterior, valor_nuevo,
-             estado_proceso_id, status_oferta_id, nota, usuario)
-        VALUES
-            (NEW.id, 'CAMBIO_PROVEEDOR', 'proveedor_id', OLD.proveedor_id, NEW.proveedor_id,
-             NEW.estado_proceso_id, NEW.status_oferta_id, @crm_nota, COALESCE(@crm_usuario, 'sistema'));
-    END IF;
-    IF NOT (OLD.monto_coste <=> NEW.monto_coste) THEN
-        INSERT INTO `oportunidad_log`
-            (oportunidad_id, tipo_evento, campo, valor_anterior, valor_nuevo,
-             estado_proceso_id, status_oferta_id, nota, usuario)
-        VALUES
-            (NEW.id, 'CAMBIO_MONTO', 'monto_coste', OLD.monto_coste, NEW.monto_coste,
-             NEW.estado_proceso_id, NEW.status_oferta_id, @crm_nota, COALESCE(@crm_usuario, 'sistema'));
-    END IF;
-    IF NOT (OLD.moneda <=> NEW.moneda) THEN
-        INSERT INTO `oportunidad_log`
-            (oportunidad_id, tipo_evento, campo, valor_anterior, valor_nuevo,
-             estado_proceso_id, status_oferta_id, nota, usuario)
-        VALUES
-            (NEW.id, 'CAMBIO_MONEDA', 'moneda', OLD.moneda, NEW.moneda,
-             NEW.estado_proceso_id, NEW.status_oferta_id, @crm_nota, COALESCE(@crm_usuario, 'sistema'));
-    END IF;
 END$$
 DELIMITER ;
 

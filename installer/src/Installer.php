@@ -129,19 +129,15 @@ final class Installer
     // Instalación
     // ------------------------------------------------------------------
 
-    /**
-     * Ejecuta la instalación completa.
-     *
-     * Orden: configuración → migraciones → datos iniciales + admin (una transacción) → bloqueo.
-     * Si algo falla antes del bloqueo, el Wizard puede repetirse sin efectos residuales:
-     * las migraciones aplicadas se saltan, los datos iniciales son idempotentes y la
-     * configuración se sobrescribe.
-     *
-     * @param array<string, mixed> $database
-     * @param array{name: string, url: string, timezone: string} $site
-     * @param array{email: string, first_name: string, last_name: string, password: string} $admin
-     * @return int id del usuario administrador
-     */
+    /** @var list<string> sentencias opcionales que el servidor no permitió en la última instalación */
+    private array $avisos = [];
+
+    /** @return list<string> */
+    public function avisos(): array
+    {
+        return $this->avisos;
+    }
+
     /**
      * Instala sobre una BD vacía (o reanuda una instalación a medias) y crea la empresa y el administrador.
      *
@@ -149,6 +145,7 @@ final class Installer
      * @param array{url: string, timezone: string} $site
      * @param array{nombre: string, telefono: ?string, web: ?string, email: ?string, direccion: ?string, logo: ?string} $empresa
      * @param array{username: string, email: string, nombre_completo: string, password: string} $admin
+     * @return int id del usuario administrador
      */
     public function install(array $database, array $site, array $empresa, array $admin, string $ip, string $userAgent): int
     {
@@ -172,8 +169,10 @@ final class Installer
 
         $db = new Connection($database);
         try {
-            $migrations = self::prepareDatabase($db, $this->root);
-            $adminId = $db->transaction(function (Connection $db) use ($admin, $empresa, $ip, $userAgent, $migrations, $report): int {
+            $avisos = [];
+            $migrations = self::prepareDatabase($db, $this->root, $avisos);
+            $this->avisos = $avisos;
+            $adminId = $db->transaction(function (Connection $db) use ($admin, $empresa, $ip, $userAgent, $migrations, $report, $avisos): int {
                 $exists = (int) $db->scalar('SELECT COUNT(*) FROM usuarios WHERE username = ? OR email = ?', [$admin['username'], $admin['email']]);
                 if ($exists > 0) {
                     throw new InstallerException('Ya existe un usuario con ese nombre de usuario o email: elige otro.');
@@ -192,6 +191,7 @@ final class Installer
                     'schema' => Application::SCHEMA_VERSION,
                     'mode' => $report['mode'],
                     'migrations' => $migrations,
+                    'omitidas' => $avisos,
                     'empresa' => $empresa['nombre'],
                     'admin' => $admin['username'],
                 ], $ip, $userAgent);
@@ -213,11 +213,14 @@ final class Installer
      * Deja la BD en la versión de esquema del código (migraciones + roles y permisos). Idempotente.
      * No crea datos de negocio: países, etapas y demás catálogos los define cada instalación.
      *
+     * @param list<string> $avisos sentencias opcionales omitidas (salida)
      * @return list<string> migraciones aplicadas
      */
-    public static function prepareDatabase(Connection $db, string $root): array
+    public static function prepareDatabase(Connection $db, string $root, array &$avisos = []): array
     {
-        $migrations = (new MigrationRunner($db, $root . '/database/migrations'))->migrate(Application::SCHEMA_VERSION);
+        $runner = new MigrationRunner($db, $root . '/database/migrations');
+        $migrations = $runner->migrate(Application::SCHEMA_VERSION);
+        $avisos = $runner->avisos();
         RbacSeeder::run($db);
         return $migrations;
     }

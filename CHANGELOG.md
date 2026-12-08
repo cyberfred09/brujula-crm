@@ -16,6 +16,8 @@ Primera versión libre (AGPL-3.0). Nace del código de un CRM interno, sin su hi
   dependen de ids fijos.
 - Tareas programadas sin cron del sistema (cron web): tipos de cambio, verificación semanal de la
   auditoría con aviso en la interfaz y limpieza. `console cron:run` y `cron:status`.
+- Compatible con MySQL 8 y MariaDB sin privilegios especiales: el historial de oportunidades lo escribe
+  la aplicación y los triggers append-only de la auditoría son opcionales (ADR 0011). CI en ambos motores.
 
 ### Cambiado
 - Esquema consolidado en una sola migración `0001_esquema_inicial` sin columnas ni vistas heredadas.

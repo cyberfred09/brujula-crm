@@ -13,12 +13,21 @@ defined('APP_ENTRY') || exit;
  *
  * - Respeta cadenas ('...', "..."), identificadores (`...`) y comentarios (--, #, /* *\/).
  * - Entiende la directiva de cliente `DELIMITER xx` (triggers y procedimientos).
- * - Descarta comentarios y sentencias vacías.
+ * - Descarta comentarios y sentencias vacías, salvo el marcador `-- brujula:opcional`, que marca la
+ *   sentencia siguiente como opcional (se omite si el servidor no la permite por privilegios).
  */
 final class SqlSplitter
 {
+    public const OPCIONAL = '-- brujula:opcional';
+
     /** @return list<string> */
     public static function split(string $sql): array
+    {
+        return array_column(self::splitMarcado($sql), 0);
+    }
+
+    /** @return list<array{0: string, 1: bool}> [sentencia, opcional] */
+    public static function splitMarcado(string $sql): array
     {
         $sql = str_replace("\r\n", "\n", $sql);
         $statements = [];
@@ -27,11 +36,12 @@ final class SqlSplitter
         $length = strlen($sql);
         $i = 0;
         $atLineStart = true;
+        $opcional = false;
 
         while ($i < $length) {
             // Directiva DELIMITER al principio de línea (solo fuera de cadenas).
             if ($atLineStart && preg_match('/\G[ \t]*DELIMITER[ \t]+(\S+)[ \t]*(?:\n|$)/Ai', $sql, $m, 0, $i)) {
-                self::push($statements, $buffer);
+                self::push($statements, $buffer, $opcional);
                 $buffer = '';
                 $delimiter = $m[1];
                 $i += strlen($m[0]);
@@ -44,6 +54,9 @@ final class SqlSplitter
             // Comentarios
             if (($char === '-' && $next === '-' && in_array($sql[$i + 2] ?? ' ', [' ', "\t", "\n"], true)) || $char === '#') {
                 $end = strpos($sql, "\n", $i);
+                if (trim(substr($sql, $i, ($end === false ? $length : $end) - $i)) === self::OPCIONAL && trim($buffer) === '') {
+                    $opcional = true;
+                }
                 $i = $end === false ? $length : $end;
                 continue;
             }
@@ -79,7 +92,7 @@ final class SqlSplitter
 
             // Fin de sentencia
             if (substr_compare($sql, $delimiter, $i, strlen($delimiter)) === 0) {
-                self::push($statements, $buffer);
+                self::push($statements, $buffer, $opcional);
                 $buffer = '';
                 $i += strlen($delimiter);
                 $atLineStart = false;
@@ -90,16 +103,17 @@ final class SqlSplitter
             $atLineStart = $char === "\n" || ($atLineStart && ($char === ' ' || $char === "\t"));
             $i++;
         }
-        self::push($statements, $buffer);
+        self::push($statements, $buffer, $opcional);
         return $statements;
     }
 
-    /** @param list<string> $statements */
-    private static function push(array &$statements, string $buffer): void
+    /** @param list<array{0: string, 1: bool}> $statements */
+    private static function push(array &$statements, string $buffer, bool &$opcional): void
     {
         $buffer = trim($buffer);
         if ($buffer !== '') {
-            $statements[] = $buffer;
+            $statements[] = [$buffer, $opcional];
+            $opcional = false;
         }
     }
 }

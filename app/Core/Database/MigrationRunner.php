@@ -20,6 +20,12 @@ final class MigrationRunner
 {
     private const TABLE = 'schema_migrations';
     private const LOCK_ID = 727_100_001;
+    /** Errores de privilegios que permiten omitir una sentencia `-- brujula:opcional`
+     *  (1419: triggers con binlog y sin SUPER; 1227/1142: privilegio insuficiente). */
+    private const ERRORES_OPCIONALES = [1419, 1227, 1142];
+
+    /** @var list<string> sentencias opcionales omitidas en la última ejecución */
+    private array $avisos = [];
 
     public function __construct(
         private readonly Connection $db,
@@ -92,10 +98,14 @@ final class MigrationRunner
                         // MySQL/MariaDB: el DDL hace COMMIT implícito, así que no hay transacción posible.
                         // Se ejecuta sentencia a sentencia; si una falla, el error indica cuál para
                         // revertir a mano (por eso las migraciones de MySQL deben ser pequeñas).
-                        foreach (SqlSplitter::split($sql) as $n => $statement) {
+                        foreach (SqlSplitter::splitMarcado($sql) as $n => [$statement, $opcional]) {
                             try {
                                 $this->db->exec($statement);
                             } catch (\PDOException $e) {
+                                if ($opcional && in_array((int) ($e->errorInfo[1] ?? 0), self::ERRORES_OPCIONALES, true)) {
+                                    $this->avisos[] = "{$version}: omitida por falta de privilegios en el servidor: " . strtok($statement, "\n");
+                                    continue;
+                                }
                                 throw new DatabaseException(sprintf(
                                     'Sentencia %d de %s: %s', $n + 1, $version, $e->getMessage()
                                 ), 0, $e);
@@ -112,6 +122,12 @@ final class MigrationRunner
         } finally {
             $this->unlock();
         }
+    }
+
+    /** @return list<string> sentencias opcionales omitidas (p. ej. triggers sin SUPER con binlog) */
+    public function avisos(): array
+    {
+        return $this->avisos;
     }
 
     /** SHA-256 con finales de línea normalizados (el mismo valor en Windows y en Linux). */

@@ -7,7 +7,8 @@
 - [x] Cron web sin configuración (ADR 0008).
 - [x] Datos y logo de la empresa en el Wizard y en Ajustes (ADR 0009).
 - [x] Etapas y estados editables con significado (ADR 0010).
-- [x] Tests Unit / Security / Integration (88) e instalación completa por HTTP verificada.
+- [x] Sin triggers obligatorios: instalable en MySQL 8 con binlog y sin SUPER (ADR 0011); CI en MariaDB y MySQL.
+- [x] Tests Unit / Security / Integration (89) e instalación completa por HTTP verificada.
 
 ## v1.x — siguientes pasos
 - [ ] Revisión de seguridad completa de la v1.0 (`/estandar:revision-seguridad`) y su informe en `docs/seguridad/`.

@@ -197,7 +197,7 @@ final class OportunidadController extends CrmController
         $data['anio'] = substr((string) ($data['fecha_emision'] ?? date('Y-m-d')), 0, 4);
         $data['pais_id'] = $this->paises->find(1) !== null ? 1 : null; // como en v0: España por defecto
         $data += $this->tipoCambio($data['moneda']);
-        $id = $this->ops->crear($data);
+        $id = $this->ops->crear($data, $this->usuario($request));
         $this->audit($request, 'oportunidad.created', 'oportunidad', $id, array_filter($data, static fn ($v): bool => $v !== null));
         return $this->redirect($request, '/oportunidades', ['ok' => 1]);
     }
@@ -218,7 +218,7 @@ final class OportunidadController extends CrmController
         if ($data['moneda'] !== $antes['moneda'] || ($data['moneda'] !== Monedas::BASE && $antes['tasa_eur'] === null)) {
             $data += $this->tipoCambio($data['moneda']);
         }
-        $this->ops->actualizar($id, $data);
+        $this->ops->actualizar($id, $data, $this->usuario($request));
         $this->audit($request, 'oportunidad.updated', 'oportunidad', $id, self::diff($antes, $data));
         return $this->redirect($request, '/oportunidades/' . $id, ['ok' => 1]);
     }
@@ -252,7 +252,7 @@ final class OportunidadController extends CrmController
         }
         $antes = (int) ($this->ops->find($id)['estado_proceso_id'] ?? 0);
         if ($antes !== $estado) {
-            $this->ops->moverProceso($id, $estado);
+            $this->ops->moverProceso($id, $estado, $this->usuario($request));
             $this->audit($request, 'oportunidad.moved', 'oportunidad', $id, ['estado_proceso_id' => [$antes, $estado]]);
         }
         return Response::json(['success' => true, 'id' => $id, 'estado_proceso_id' => $estado, 'changed' => $antes !== $estado]);
