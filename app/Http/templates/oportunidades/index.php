@@ -122,6 +122,11 @@ defined('APP_ENTRY') || exit;
             </div>
             <button type="submit" class="btn-filter"><i class="bi bi-funnel"></i> Filtrar</button>
             <a href="<?= $e($url('/oportunidades')) ?>" class="btn-clear"><i class="bi bi-x-lg"></i></a>
+            <?php if ($can('datos.exportar')): ?>
+            <button type="submit" class="btn-export" formaction="<?= $e($url('/exportar/oportunidades')) ?>" title="Descarga la lista con los filtros actuales en un fichero .xlsx">
+                <i class="bi bi-file-earmark-excel"></i> Exportar a Excel
+            </button>
+            <?php endif; ?>
             <div class="view-toggle" style="margin-left:auto">
                 <button type="button" class="view-btn active" id="btn-kanban" data-action="set-view" data-args='["kanban"]'>
                     <i class="bi bi-kanban"></i> Kanban

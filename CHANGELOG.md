@@ -15,10 +15,19 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
   país y moneda**. Embudo y vencidas, para todos con su alcance; el resto, para quien ve todo el equipo.
 - **Ficha de oportunidad imprimible** (botón «Imprimir» en la ficha): datos, importes, coste y margen
   (con permiso), documentos, observaciones, tiempo en cada etapa e historial, en una hoja A4.
+- **Exportar a Excel** (.xlsx) en oportunidades, clientes, contactos, proveedores y equipo: lo que se ve
+  con los filtros actuales y el alcance del usuario; el coste solo con permiso. Fechas e importes como
+  valores de Excel, cabecera fija con filtros y hoja «Información». Sin dependencias ni extensión zip
+  (ADR 0016). Permiso `datos.exportar`; auditado (`datos.exportados`).
+
+### Cambiado
+- El menú superior cabe en pantallas medianas: por debajo de 1440 px muestra solo iconos (salvo la
+  sección activa), con el nombre como tooltip.
 
 ### Actualizar desde 1.3
-- Migración `0003_permiso_informes`: concede `informes.ver` a Comercial y Jefe de ventas. Se aplica
-  con el botón «Actualizar la base de datos».
+- Migraciones `0003_permiso_informes` (`informes.ver` para Comercial y Jefe de ventas) y
+  `0004_permisos_excel` (`datos.exportar` para Lectura, Comercial y Jefe de ventas; `datos.importar`
+  para Comercial y Jefe de ventas). Se aplican con el botón «Actualizar la base de datos».
 
 ## [1.3.0] — 2026-12-08
 
