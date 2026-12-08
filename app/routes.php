@@ -20,6 +20,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ClienteController;
 use App\Http\Controllers\ContactoController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\InformeController;
 use App\Http\Controllers\DepartamentoController;
 use App\Http\Controllers\OportunidadController;
 use App\Http\Controllers\PaisController;
@@ -92,6 +93,8 @@ return static function (Router $router): void {
         $r->post('/paises/{id:\d+}/eliminar', [PaisController::class, 'eliminar'])->can('catalogos.gestionar');
 
         $r->get('/dashboard', [DashboardController::class, 'index'], 'dashboard')->can('dashboard.ver');
+        $r->get('/informes', [InformeController::class, 'index'], 'informes')->can('informes.ver');
+        $r->get('/informes/{tipo:[a-z]+}', [InformeController::class, 'ver'])->can('informes.ver');
 
         // Administración
         $r->get('/usuarios', [UsuarioController::class, 'index'], 'usuarios')->can('usuarios.gestionar');

@@ -51,6 +51,7 @@ final class CrmView
         ['Proveedores', '/proveedores', 'proveedores.ver', 'bi-truck', ['proveedores']],
         ['Equipo', '/equipo', 'equipo.ver', 'bi-people', ['equipo']],
         ['Dashboard', '/dashboard', 'dashboard.ver', 'bi-bar-chart-line', ['dashboard']],
+        ['Informes', '/informes', 'informes.ver', 'bi-printer', ['informes']],
         // Ajustes agrupa la administración (empresa, etapas, catálogos, usuarios y auditoría).
         ['Ajustes', '/ajustes', 'catalogos.gestionar', 'bi-gear', ['ajustes', 'departamentos', 'paises', 'usuarios', 'auditoria']],
     ];

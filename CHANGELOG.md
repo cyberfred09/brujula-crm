@@ -2,6 +2,18 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones SemVer.
 
+## [Sin publicar] — 2.0.0
+
+### Añadido
+- **Informes A4** (menú «Informes», permiso `informes.ver`): por vendedor (comparativa y hoja individual
+  frente al año anterior), beneficio bruto, costes y por departamento. Una hoja A4 con el logo de la
+  empresa y el de Brújula, lista para imprimir o guardar como PDF; gráficos SVG legibles en grises
+  (ADR 0015). Cada usuario ve solo lo que su alcance le permite. Auditado (`informe.generado`).
+
+### Actualizar desde 1.3
+- Migración `0003_permiso_informes`: concede `informes.ver` a Comercial y Jefe de ventas. Se aplica
+  con el botón «Actualizar la base de datos».
+
 ## [1.3.0] — 2026-12-08
 
 ### Añadido
