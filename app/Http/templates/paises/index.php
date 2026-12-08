@@ -8,17 +8,32 @@ defined('APP_ENTRY') || exit;
  * @var string $buscar
  * @var string $ok
  * @var string $err
+ * @var int $nuevos
+ * @var int $faltan
+ * @var string $csrfField
  */
 $flagColors = ['#4f8eff', '#22c55e', '#f59e0b', '#06b6d4', '#a855f7', '#f43f5e'];
 ?>
 <div class="page-header">
     <div><h1 class="page-title">Países</h1><p class="page-subtitle"><?= count($paises) ?> países registrados</p></div>
+    <?php if ($faltan > 0): ?>
+    <form method="post" action="<?= $e($url('/paises/cargar-todos')) ?>">
+        <?= $csrfField ?>
+        <button type="submit" class="btn-ghost" title="Añade los <?= $faltan ?> países de ISO 3166-1 que aún no están; no cambia los existentes">
+            <i class="bi bi-globe2"></i> Cargar todos los países del mundo (faltan <?= $faltan ?>)</button>
+    </form>
+    <?php endif; ?>
 </div>
 
 <?php if ($ok !== ''): ?>
 <div class="msg msg-ok">
     <i class="bi bi-check-circle-fill me-2"></i>
-    <?= $ok === 'created' ? 'País creado.' : ($ok === 'deleted' ? 'País eliminado.' : 'País actualizado.') ?>
+    <?= match ($ok) {
+        'created' => 'País creado.',
+        'deleted' => 'País eliminado.',
+        'world' => $nuevos > 0 ? "Añadidos {$nuevos} países." : 'Ya estaban todos los países.',
+        default => 'País actualizado.',
+    } ?>
 </div>
 <?php endif; ?>
 <?php if ($err === 'in_use'): ?>

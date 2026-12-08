@@ -54,7 +54,8 @@ con catálogos propios de prueba (`tests/CatalogosDePrueba.php`).
   inline ni `on*=`: `data-action="nombre"` + `CRM.action('nombre', fn)` en `public/assets/js/`.
 - **Ningún id fijo de catálogos** en el código: aceptada/rechazada/en curso por `status_oferta.tipo` y
   cierre por `estado_proceso.es_final` (`Margen::aceptada()`, `cerrada()`, `vencida()`, `Margen::*_SQL`; ADR 0010).
-- **Sin datos de negocio precargados**: los seeders solo crean roles y permisos (ADR 0006).
+- **Sin datos de negocio precargados**: los seeders solo crean roles y permisos (ADR 0006). Única excepción,
+  siempre a elección del usuario: los países del mundo (`PaisesDelMundo`, ADR 0012).
 - **Ningún trigger obligatorio** (MySQL con binlog no los permite sin SUPER): la lógica va en la aplicación;
   un trigger solo como defensa extra y precedido de `-- brujula:opcional` (ADR 0011). El historial de
   oportunidades lo escribe `OportunidadRepository` (crear/actualizar/moverProceso con el usuario).
@@ -69,7 +70,7 @@ con catálogos propios de prueba (`tests/CatalogosDePrueba.php`).
 - Marca: nada de nombres, logos ni datos de empresas reales en el código, los tests ni la documentación.
 
 ## Estado y roadmap
-- Versión: 1.0.0 (2026-12-08) · `SCHEMA_VERSION`: `0001_esquema_inicial`.
+- Versión: 1.1.0 (2026-12-08) · `SCHEMA_VERSION`: `0001_esquema_inicial`.
 - Siguiente: ver `docs/roadmap.md`.
 
 ## Notas para Claude

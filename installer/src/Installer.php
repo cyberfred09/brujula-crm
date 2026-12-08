@@ -7,6 +7,7 @@ use App\Core\Application;
 use App\Core\Database\Connection;
 use App\Core\Database\DatabaseException;
 use App\Core\Database\MigrationRunner;
+use App\Domain\Crm\PaisRepository;
 use App\Core\Security\AuditTrail;
 use App\Core\Security\Auth;
 use App\Core\Security\Crypto;
@@ -145,9 +146,10 @@ final class Installer
      * @param array{url: string, timezone: string} $site
      * @param array{nombre: string, telefono: ?string, web: ?string, email: ?string, direccion: ?string, logo: ?string} $empresa
      * @param array{username: string, email: string, nombre_completo: string, password: string} $admin
+     * @param bool $paises cargar los países de ISO 3166-1 (opcional, lo elige quien instala)
      * @return int id del usuario administrador
      */
-    public function install(array $database, array $site, array $empresa, array $admin, string $ip, string $userAgent): int
+    public function install(array $database, array $site, array $empresa, array $admin, string $ip, string $userAgent, bool $paises = false): int
     {
         if (is_file($this->root . '/' . self::LOCK_FILE)) {
             throw new InstallerException('La aplicación ya está instalada.');
@@ -172,7 +174,7 @@ final class Installer
             $avisos = [];
             $migrations = self::prepareDatabase($db, $this->root, $avisos);
             $this->avisos = $avisos;
-            $adminId = $db->transaction(function (Connection $db) use ($admin, $empresa, $ip, $userAgent, $migrations, $report, $avisos): int {
+            $adminId = $db->transaction(function (Connection $db) use ($admin, $empresa, $ip, $userAgent, $migrations, $report, $avisos, $paises): int {
                 $exists = (int) $db->scalar('SELECT COUNT(*) FROM usuarios WHERE username = ? OR email = ?', [$admin['username'], $admin['email']]);
                 if ($exists > 0) {
                     throw new InstallerException('Ya existe un usuario con ese nombre de usuario o email: elige otro.');
@@ -186,6 +188,7 @@ final class Installer
                     'activo' => 1,
                 ]);
                 (new EmpresaRepository($db))->guardar($empresa);
+                $nPaises = $paises ? (new PaisRepository($db))->cargarDelMundo() : 0;
                 (new AuditTrail($db))->record($id, 'system.installed', 'system', 'app', [
                     'version' => Application::VERSION,
                     'schema' => Application::SCHEMA_VERSION,
@@ -193,6 +196,7 @@ final class Installer
                     'migrations' => $migrations,
                     'omitidas' => $avisos,
                     'empresa' => $empresa['nombre'],
+                    'paises' => $nPaises,
                     'admin' => $admin['username'],
                 ], $ip, $userAgent);
                 return $id;

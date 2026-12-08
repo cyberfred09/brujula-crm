@@ -68,6 +68,12 @@ defined('APP_ENTRY') || exit;
     </div>
   </div>
 
+  <h2>Países</h2>
+  <label class="check"><input type="checkbox" name="paises" value="1"<?= ($form['paises'] ?? true) ? ' checked' : '' ?>>
+    Cargar todos los países del mundo (249, ISO 3166-1, en español)</label>
+  <p class="muted small">Se usan en clientes y proveedores. Si no los cargas ahora, podrás añadirlos uno a uno o
+    todos de una vez desde Ajustes → Países.</p>
+
   <div class="actions">
     <a class="link" href="<?= $e($url('/install/database')) ?>">← Base de datos</a>
     <button class="btn" type="submit">Continuar →</button>
