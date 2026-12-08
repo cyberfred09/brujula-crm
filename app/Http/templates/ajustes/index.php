@@ -11,6 +11,7 @@ $tarjetas = [
     ['/ajustes/etapas', 'catalogos.gestionar', 'bi-signpost-split', 'Etapas y estados', 'Columnas del Kanban y estados de la oferta (aceptada, rechazada…).'],
     ['/departamentos', 'catalogos.gestionar', 'bi-diagram-3', 'Departamentos', 'Áreas o líneas de negocio de las oportunidades.'],
     ['/paises', 'catalogos.gestionar', 'bi-globe2', 'Países', 'Países de clientes, proveedores y oportunidades.'],
+    ['/ajustes/monedas', 'catalogos.gestionar', 'bi-currency-exchange', 'Monedas', 'Monedas que se pueden usar en las oportunidades (los totales siempre en euros).'],
     ['/usuarios', 'usuarios.gestionar', 'bi-shield-lock', 'Usuarios', 'Accesos al CRM y su rol (Lectura, Comercial, Jefe de ventas, Administrador).'],
     ['/auditoria', 'auditoria.ver', 'bi-journal-check', 'Auditoría', 'Registro inalterable de todo lo que se ha hecho en el CRM.'],
 ];

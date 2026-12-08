@@ -175,7 +175,7 @@ final class InstallerController
             }
         }
 
-        $form = $datos + ['logo' => $logo, 'paises' => $request->input('paises') === '1'];
+        $form = $datos + ['logo' => $logo, 'paises' => $request->input('paises') === '1', 'monedas' => $request->input('monedas') === '1'];
         $this->session->set(self::S_EMPRESA, $form + ['_validado' => $errors === []]);
         if ($errors !== []) {
             return $this->renderEmpresa($request, $form, $errors, 422);
@@ -250,7 +250,8 @@ final class InstallerController
 
         $empresa = (array) $this->session->get(self::S_EMPRESA);
         $paises = ($empresa['paises'] ?? false) === true;
-        unset($empresa['_validado'], $empresa['paises']);
+        $monedas = ($empresa['monedas'] ?? false) === true;
+        unset($empresa['_validado'], $empresa['paises'], $empresa['monedas']);
         try {
             $adminId = $this->installer->install(
                 (array) $this->session->get(self::S_DB),
@@ -259,7 +260,8 @@ final class InstallerController
                 ['username' => $form['username'], 'email' => $form['email'], 'nombre_completo' => $form['nombre_completo'], 'password' => $password],
                 $request->ip(),
                 $request->userAgent(),
-                $paises
+                $paises,
+                $monedas
             );
         } catch (InstallerException $e) {
             return $this->renderAdmin($request, $form, [$e->getMessage()], 500);
@@ -277,6 +279,7 @@ final class InstallerController
             'secure' => $request->isSecure(),
             'sinTriggers' => $this->installer->avisos() !== [],
             'paises' => $paises,
+            'monedas' => $monedas,
         ]);
     }
 

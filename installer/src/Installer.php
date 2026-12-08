@@ -7,6 +7,7 @@ use App\Core\Application;
 use App\Core\Database\Connection;
 use App\Core\Database\DatabaseException;
 use App\Core\Database\MigrationRunner;
+use App\Domain\Crm\MonedaRepository;
 use App\Domain\Crm\PaisRepository;
 use App\Core\Security\AuditTrail;
 use App\Core\Security\Auth;
@@ -147,9 +148,10 @@ final class Installer
      * @param array{nombre: string, telefono: ?string, web: ?string, email: ?string, direccion: ?string, logo: ?string} $empresa
      * @param array{username: string, email: string, nombre_completo: string, password: string} $admin
      * @param bool $paises cargar los países de ISO 3166-1 (opcional, lo elige quien instala)
+     * @param bool $monedas cargar las monedas de ISO 4217 (opcional; sin ellas solo hay EUR)
      * @return int id del usuario administrador
      */
-    public function install(array $database, array $site, array $empresa, array $admin, string $ip, string $userAgent, bool $paises = false): int
+    public function install(array $database, array $site, array $empresa, array $admin, string $ip, string $userAgent, bool $paises = false, bool $monedas = false): int
     {
         if (is_file($this->root . '/' . self::LOCK_FILE)) {
             throw new InstallerException('La aplicación ya está instalada.');
@@ -174,7 +176,7 @@ final class Installer
             $avisos = [];
             $migrations = self::prepareDatabase($db, $this->root, $avisos);
             $this->avisos = $avisos;
-            $adminId = $db->transaction(function (Connection $db) use ($admin, $empresa, $ip, $userAgent, $migrations, $report, $avisos, $paises): int {
+            $adminId = $db->transaction(function (Connection $db) use ($admin, $empresa, $ip, $userAgent, $migrations, $report, $avisos, $paises, $monedas): int {
                 $exists = (int) $db->scalar('SELECT COUNT(*) FROM usuarios WHERE username = ? OR email = ?', [$admin['username'], $admin['email']]);
                 if ($exists > 0) {
                     throw new InstallerException('Ya existe un usuario con ese nombre de usuario o email: elige otro.');
@@ -189,6 +191,7 @@ final class Installer
                 ]);
                 (new EmpresaRepository($db))->guardar($empresa);
                 $nPaises = $paises ? (new PaisRepository($db))->cargarDelMundo() : 0;
+                $nMonedas = $monedas ? (new MonedaRepository($db))->cargarDelMundo() : 0;
                 (new AuditTrail($db))->record($id, 'system.installed', 'system', 'app', [
                     'version' => Application::VERSION,
                     'schema' => Application::SCHEMA_VERSION,
@@ -197,6 +200,7 @@ final class Installer
                     'omitidas' => $avisos,
                     'empresa' => $empresa['nombre'],
                     'paises' => $nPaises,
+                    'monedas' => $nMonedas,
                     'admin' => $admin['username'],
                 ], $ip, $userAgent);
                 return $id;

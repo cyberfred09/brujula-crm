@@ -104,6 +104,10 @@ return static function (Router $router): void {
         $r->get('/ajustes/empresa', [AjustesController::class, 'empresa'], 'ajustes.empresa')->can('ajustes.gestionar');
         $r->post('/ajustes/empresa', [AjustesController::class, 'guardarEmpresa'])->can('ajustes.gestionar');
         $r->get('/ajustes/etapas', [AjustesController::class, 'etapas'], 'ajustes.etapas')->can('catalogos.gestionar');
+        $r->get('/ajustes/monedas', [AjustesController::class, 'monedas'], 'ajustes.monedas')->can('catalogos.gestionar');
+        $r->post('/ajustes/monedas/anadir', [AjustesController::class, 'anadirMoneda'])->can('catalogos.gestionar');
+        $r->post('/ajustes/monedas/cargar-todas', [AjustesController::class, 'cargarMonedas'])->can('catalogos.gestionar');
+        $r->post('/ajustes/monedas/{codigo:[A-Z]{3}}/estado', [AjustesController::class, 'estadoMoneda'])->can('catalogos.gestionar');
         $r->post('/ajustes/etapas/plantilla', [AjustesController::class, 'plantilla'])->can('catalogos.gestionar');
         $r->post('/ajustes/{clase:etapa|estado}/guardar', [AjustesController::class, 'guardarEtapa'])->can('catalogos.gestionar');
         $r->post('/ajustes/{clase:etapa|estado}/{id:\d+}/mover', [AjustesController::class, 'moverEtapa'])->can('catalogos.gestionar');

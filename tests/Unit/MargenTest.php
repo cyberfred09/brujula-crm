@@ -75,8 +75,7 @@ final class MargenTest extends TestCase
         $this->assertSame('1.234,50 US$', Monedas::formatear(1234.5, 'USD'));
         $this->assertSame('1.234.568 CLP$', Monedas::formatear(1234567.8, 'CLP'), 'CLP sin decimales');
         $this->assertSame('—', Monedas::formatear(null, 'USD'));
-        $this->assertTrue(Monedas::valida('MAD'));
-        $this->assertFalse(Monedas::valida('XXX'));
-        $this->assertFalse(Monedas::valida(null));
+        $this->assertSame('1.234,568 KWD', Monedas::formatear(1234.5678, 'KWD'), 'KWD con 3 decimales');
+        $this->assertSame('1.234,50 XXX', Monedas::formatear(1234.5, 'XXX'), 'desconocida: código y 2 decimales');
     }
 }

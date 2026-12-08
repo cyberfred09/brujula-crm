@@ -10,6 +10,9 @@ use App\Core\Http\Response;
 use App\Core\Security\AuditTrail;
 use App\Core\Security\Rbac;
 use App\Domain\Crm\EtapaRepository;
+use App\Domain\Crm\MonedaRepository;
+use App\Domain\Crm\Monedas;
+use App\Domain\Crm\MonedasDelMundo;
 use App\Domain\Empresa\EmpresaRepository;
 use App\Domain\Empresa\LogoException;
 use App\Domain\Empresa\LogoStore;
@@ -32,6 +35,7 @@ final class AjustesController extends CrmController
         Application $app,
         private readonly EmpresaRepository $empresa,
         private readonly EtapaRepository $etapas,
+        private readonly MonedaRepository $monedas,
     ) {
         parent::__construct($view, $audit, $rbac);
         $this->logos = LogoStore::enStorage($app->storage());
@@ -180,6 +184,50 @@ final class AjustesController extends CrmController
             'estados' => array_column(EtapaRepository::PLANTILLA['estado'], 0),
         ]);
         return $this->redirect($request, '/ajustes/etapas', ['ok' => 'template']);
+    }
+
+    // ---------------------------------------------------------------- Monedas
+
+    public function monedas(Request $request): Response
+    {
+        return $this->view->page($request, 'ajustes/monedas', [
+            'monedas' => $this->monedas->listar(),
+            'disponibles' => $this->monedas->disponibles(),
+            'total' => count(MonedasDelMundo::LISTA),
+            'base' => Monedas::BASE,
+            'ok' => (string) $request->query('ok', ''),
+            'nuevas' => (int) $request->query('n', 0),
+        ], ['title' => 'Monedas', 'active' => 'ajustes']);
+    }
+
+    public function anadirMoneda(Request $request): Response
+    {
+        $codigo = strtoupper(trim((string) $request->input('codigo', '')));
+        if (!$this->monedas->anadir($codigo)) {
+            throw new HttpException(422, 'Moneda desconocida.');
+        }
+        $this->audit($request, 'moneda.added', 'moneda', $codigo);
+        return $this->redirect($request, '/ajustes/monedas', ['ok' => 'added']);
+    }
+
+    public function cargarMonedas(Request $request): Response
+    {
+        $nuevas = $this->monedas->cargarDelMundo();
+        if ($nuevas > 0) {
+            $this->audit($request, 'moneda.world_loaded', 'moneda', '-', ['added' => $nuevas]);
+        }
+        return $this->redirect($request, '/ajustes/monedas', ['ok' => 'world', 'n' => $nuevas]);
+    }
+
+    public function estadoMoneda(Request $request): Response
+    {
+        $codigo = (string) $request->attribute('codigo');
+        $activa = $request->input('activa') === '1';
+        if (!$this->monedas->cambiarEstado($codigo, $activa)) {
+            throw new HttpException($codigo === Monedas::BASE ? 422 : 404, $codigo === Monedas::BASE ? 'El euro es la moneda base: siempre está activo.' : 'Moneda no encontrada.');
+        }
+        $this->audit($request, $activa ? 'moneda.enabled' : 'moneda.disabled', 'moneda', $codigo);
+        return $this->redirect($request, '/ajustes/monedas', ['ok' => $activa ? 'enabled' : 'disabled']);
     }
 
     // ---------------------------------------------------------------- Soporte

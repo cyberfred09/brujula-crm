@@ -148,9 +148,11 @@ final class MigracionesTest extends TestCase
     {
         $db = TestDatabase::createEmpty();
         $aplicadas = Installer::prepareDatabase($db, APP_ROOT);
-        $this->assertSame([Application::SCHEMA_VERSION], $aplicadas);
+        $this->assertSame(array_keys((new MigrationRunner($db, APP_ROOT . '/database/migrations'))->available()), $aplicadas);
+        $this->assertSame(Application::SCHEMA_VERSION, end($aplicadas));
 
-        // Solo roles y permisos (imprescindibles para entrar). Nada de países, etapas, estados ni ejemplos.
+        // Solo roles y permisos (imprescindibles para entrar) y el EUR, moneda base. Nada de países, etapas, estados ni ejemplos.
+        $this->assertSame(['EUR'], array_column($db->select('SELECT codigo FROM monedas'), 'codigo'));
         $this->assertSame(count(RbacSeeder::ROLES), (int) $db->scalar('SELECT COUNT(*) FROM roles'));
         foreach (['paises', 'departamentos', 'estado_proceso', 'status_oferta', 'clientes', 'contactos', 'proveedores',
                   'vendedores', 'oportunidades', 'tipos_cambio', 'usuarios', 'empresa', 'audit_logs'] as $tabla) {
@@ -160,6 +162,18 @@ final class MigracionesTest extends TestCase
         // Idempotente.
         $this->assertSame([], Installer::prepareDatabase($db, APP_ROOT));
         $this->assertSame([], (new MigrationRunner($db, APP_ROOT . '/database/migrations'))->drift());
+    }
+
+    public function testActualizarDesde11ConservaLasMonedasEnUso(): void
+    {
+        $db = TestDatabase::createEmpty();
+        $runner = new MigrationRunner($db, APP_ROOT . '/database/migrations');
+        $runner->migrate('0001_esquema_inicial');
+        foreach ([['V-1', 'USD'], ['V-2', 'USD'], ['V-3', 'CLP'], ['V-4', 'EUR']] as [$nro, $moneda]) {
+            $db->insert('oportunidades', ['nro_oferta' => $nro, 'moneda' => $moneda]);
+        }
+        $this->assertSame(['0002_monedas'], $runner->migrate());
+        $this->assertSame(['CLP', 'EUR', 'USD'], array_column($db->select('SELECT codigo FROM monedas WHERE activa = 1 ORDER BY codigo'), 'codigo'));
     }
 
     public function testEsquemaSinIdsFijosNiTablasHeredadas(): void

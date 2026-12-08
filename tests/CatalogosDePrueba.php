@@ -22,6 +22,8 @@ final class CatalogosDePrueba
         3 => ['Oferta Aceptada', '#10b981', 'aceptada'], 4 => ['Oferta No Aceptada', '#ef4444', 'rechazada'],
     ];
     public const PAISES = [['España', 'ES'], ['Portugal', 'PT'], ['México', 'MX'], ['Colombia', 'CO']];
+    /** Las 8 monedas de la v1.0 (el EUR ya lo crea la migración 0002). */
+    public const MONEDAS = ['USD', 'GBP', 'CHF', 'MXN', 'CLP', 'COP', 'MAD'];
 
     public static function sembrar(Connection $db): void
     {
@@ -33,6 +35,9 @@ final class CatalogosDePrueba
         }
         foreach (self::PAISES as [$nombre, $codigo]) {
             $db->execute('INSERT INTO paises (nombre, codigo, activo) VALUES (?, ?, 1)', [$nombre, $codigo]);
+        }
+        foreach (self::MONEDAS as $codigo) {
+            $db->execute('INSERT INTO monedas (codigo, activa) VALUES (?, 1)', [$codigo]);
         }
     }
 }

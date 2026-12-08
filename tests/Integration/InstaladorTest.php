@@ -77,6 +77,7 @@ final class InstaladorTest extends TestCase
                 ['username' => 'admin', 'email' => 'admin@nandu.test', 'nombre_completo' => 'Ada Admin', 'password' => 'una-clave-larga-123'],
                 '127.0.0.1',
                 'test',
+                true,
                 true
             );
 
@@ -97,6 +98,7 @@ final class InstaladorTest extends TestCase
             $this->assertSame('admin', $db->scalar('SELECT username FROM usuarios WHERE id = ?', [$adminId]));
             $this->assertSame('system.installed', $db->scalar('SELECT action FROM audit_logs ORDER BY id LIMIT 1'));
             $this->assertSame(249, (int) $db->scalar('SELECT COUNT(*) FROM paises'), 'países del mundo, porque se pidieron');
+            $this->assertSame(153, (int) $db->scalar('SELECT COUNT(*) FROM monedas'), 'monedas del mundo, porque se pidieron');
             foreach (['estado_proceso', 'status_oferta', 'clientes', 'oportunidades'] as $tabla) {
                 $this->assertSame(0, (int) $db->scalar("SELECT COUNT(*) FROM {$tabla}"), "{$tabla} vacía");
             }

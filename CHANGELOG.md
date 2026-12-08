@@ -2,6 +2,21 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones SemVer.
 
+## [1.2.0] — 2026-12-08
+
+### Añadido
+- Monedas configurables: 153 monedas ISO 4217 con tipo de cambio diario. Casilla «Cargar todas las monedas
+  del mundo» en el paso Empresa del Wizard (marcada por defecto) y Ajustes → Monedas para añadir una,
+  cargarlas todas, activarlas o desactivarlas (ADR 0013).
+
+### Cambiado
+- Las oportunidades nuevas solo admiten las monedas activas; las existentes conservan la suya.
+- Los tipos de cambio se descargan para todas las monedas de la instalación.
+
+### Actualizar desde 1.0 o 1.1
+- Sube los archivos nuevos y ejecuta `php console migrate` (migración `0002_monedas`). Se conservan las
+  monedas que ya usan tus oportunidades; el resto se añade desde Ajustes → Monedas.
+
 ## [1.1.0] — 2026-12-08
 
 ### Añadido
