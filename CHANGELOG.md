@@ -9,6 +9,12 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
   frente al año anterior), beneficio bruto, costes y por departamento. Una hoja A4 con el logo de la
   empresa y el de Brújula, lista para imprimir o guardar como PDF; gráficos SVG legibles en grises
   (ADR 0015). Cada usuario ve solo lo que su alcance le permite. Auditado (`informe.generado`).
+- Más informes A4: **resumen ejecutivo** (KPIs frente al año anterior y cartera abierta), **embudo por
+  etapas** (con días de media en cada etapa), **vencidas y por vencer** a fecha de hoy, **por cliente**
+  (peso de los 5 primeros y clientes sin actividad en 12 meses), **ganadas frente a perdidas** y **por
+  país y moneda**. Embudo y vencidas, para todos con su alcance; el resto, para quien ve todo el equipo.
+- **Ficha de oportunidad imprimible** (botón «Imprimir» en la ficha): datos, importes, coste y margen
+  (con permiso), documentos, observaciones, tiempo en cada etapa e historial, en una hoja A4.
 
 ### Actualizar desde 1.3
 - Migración `0003_permiso_informes`: concede `informes.ver` a Comercial y Jefe de ventas. Se aplica

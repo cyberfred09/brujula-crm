@@ -33,12 +33,13 @@ final class FiltrosInforme
      * Condiciones WHERE sobre la tabla «o» (oportunidades).
      *
      * @param list<string> $extra condiciones adicionales sin parámetros
+     * @param bool $conAnio false en los informes «a fecha de hoy» (seguimiento)
      * @return array{0: string, 1: list<int|string>}
      */
-    public function where(array $extra = []): array
+    public function where(array $extra = [], bool $conAnio = true): array
     {
-        $w = ['YEAR(o.fecha_emision) = ?'];
-        $p = [$this->anio];
+        $w = $conAnio ? ['YEAR(o.fecha_emision) = ?'] : [];
+        $p = $conAnio ? [$this->anio] : [];
         if ($this->comercial !== null) {
             $w[] = 'o.comercial_id = ?';
             $p[] = $this->comercial;

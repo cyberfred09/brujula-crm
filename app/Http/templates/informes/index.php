@@ -11,7 +11,11 @@ defined('APP_ENTRY') || exit;
  * @var list<array<string, mixed>> $deptos
  * @var bool $verTodas
  */
-$iconos = ['vendedores' => 'bi-person-badge', 'beneficio' => 'bi-graph-up-arrow', 'costes' => 'bi-receipt', 'departamentos' => 'bi-diagram-3'];
+$iconos = [
+    'resumen' => 'bi-clipboard-data', 'vendedores' => 'bi-person-badge', 'beneficio' => 'bi-graph-up-arrow', 'costes' => 'bi-receipt',
+    'departamentos' => 'bi-diagram-3', 'embudo' => 'bi-funnel', 'seguimiento' => 'bi-alarm', 'clientes' => 'bi-building',
+    'resultados' => 'bi-trophy', 'paises' => 'bi-globe2',
+];
 ?>
 <div class="page-header">
     <div>

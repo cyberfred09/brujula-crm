@@ -15,18 +15,19 @@ defined('APP_ENTRY') || exit;
  * @var string $parte
  * @var string $tituloInforme
  * @var string $periodo
+ * @var string $subtitulo
+ * @var bool $horizontal
  * @var list<string> $filtrosTexto
  * @var string $generadoPor
  * @var string $generadoEl
  */
-$horizontal = in_array($parte, ['vendedores', 'departamentos'], true);
 ?>
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= $e($tituloInforme) ?> <?= $e($periodo) ?> — <?= $e($empresa['nombre'] ?? $siteName) ?></title>
+    <title><?= $e($tituloInforme) ?> · <?= $e($subtitulo) ?> — <?= $e($empresa['nombre'] ?? $siteName) ?></title>
     <link rel="icon" type="image/svg+xml" href="<?= $e($asset('favicon.svg')) ?>">
     <link href="<?= $e($asset('assets/css/fonts.css')) ?>" rel="stylesheet">
     <link href="<?= $e($asset('assets/css/informe-a4.css')) ?>" rel="stylesheet">
@@ -36,7 +37,7 @@ $horizontal = in_array($parte, ['vendedores', 'departamentos'], true);
 </head>
 <body class="<?= $horizontal ? 'a4-horizontal' : 'a4-vertical' ?>">
 <div class="barra-pantalla">
-    <a href="<?= $e($url('/informes')) ?>" class="btn-barra">← Informes</a>
+    <a href="<?= $e($url($volver ?? '/informes')) ?>" class="btn-barra">← <?= isset($volver) ? 'Volver' : 'Informes' ?></a>
     <span>Vista previa A4<?= $horizontal ? ' (horizontal)' : '' ?>. En el diálogo, elige «Guardar como PDF» para obtener el fichero.</span>
     <button type="button" class="btn-barra btn-imprimir" id="btn-imprimir">Imprimir / Guardar como PDF</button>
 </div>
@@ -53,7 +54,7 @@ $horizontal = in_array($parte, ['vendedores', 'departamentos'], true);
         </div>
         <div class="hoja-titulo">
             <h1><?= $e($tituloInforme) ?></h1>
-            <div class="hoja-periodo">Año <?= $e($periodo) ?> · importes en EUR</div>
+            <div class="hoja-periodo"><?= $e($subtitulo) ?></div>
             <?php if ($filtrosTexto !== []): ?>
             <div class="hoja-filtros"><?= $e(implode(' · ', $filtrosTexto)) ?></div>
             <?php endif; ?>

@@ -16,14 +16,18 @@ final class GraficoSvg
     /** Colores de serie (2.ª con trama rayada para impresión en grises). */
     private const COLORES = ['#2563eb', '#16a34a', '#dc2626'];
 
+    /** Segunda serie en rojo rayado (p. ej. «Perdido» frente a «Ganado»). */
+    public const SEGUNDA_ROJA = 'rojo';
+
     /**
      * Barras verticales agrupadas por categoría (p. ej. 12 meses × 2 series).
      *
      * @param list<string> $etiquetas
-     * @param array<string, list<float>> $series nombre => valores (uno por etiqueta)
+     * @param array<string|int, list<float>> $series nombre => valores (uno por etiqueta); un nombre como «2030» llega como int
      */
-    public static function barras(array $etiquetas, array $series, int $ancho = 680, int $alto = 210): string
+    public static function barras(array $etiquetas, array $series, int $ancho = 680, int $alto = 210, string $segunda = 'verde'): string
     {
+        $trama = $segunda === self::SEGUNDA_ROJA ? 'url(#trama2)' : 'url(#trama1)';
         $izq = 58;
         $abajo = 22;
         $arriba = 22;
@@ -43,7 +47,7 @@ final class GraficoSvg
                 $h = $max > 0 ? max(0, $v) / $max * $areaAlto : 0;
                 $x = $izq + $k * $hueco + ($hueco - $anchoBarra * $ns) / 2 + $i * $anchoBarra;
                 $svg .= sprintf('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="%s"/>',
-                    $x, $arriba + $areaAlto - $h, $anchoBarra - 1, $h, self::relleno($i));
+                    $x, $arriba + $areaAlto - $h, $anchoBarra - 1, $h, $i === 1 ? $trama : self::relleno($i));
             }
             $i++;
         }
@@ -51,7 +55,7 @@ final class GraficoSvg
             $svg .= sprintf('<text x="%.1f" y="%d" text-anchor="middle" class="g-eje">%s</text>',
                 $izq + ($k + 0.5) * $hueco, $alto - 6, Escaper::html($et));
         }
-        $svg .= self::leyenda(array_keys($series), $izq);
+        $svg .= self::leyenda(array_map('strval', array_keys($series)), $izq, $trama);
         return $svg . '</svg>';
     }
 
@@ -110,7 +114,9 @@ final class GraficoSvg
     {
         return sprintf('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" class="grafico" role="img">', $ancho, $alto)
             . '<defs><pattern id="trama1" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">'
-            . '<rect width="5" height="5" fill="' . self::COLORES[1] . '"/><rect width="2" height="5" fill="#fff" opacity=".55"/></pattern></defs>';
+            . '<rect width="5" height="5" fill="' . self::COLORES[1] . '"/><rect width="2" height="5" fill="#fff" opacity=".55"/></pattern>'
+            . '<pattern id="trama2" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">'
+            . '<rect width="5" height="5" fill="' . self::COLORES[2] . '"/><rect width="2" height="5" fill="#fff" opacity=".55"/></pattern></defs>';
     }
 
     private static function rejilla(float $max, int $izq, int $arriba, int $areaAlto, int $ancho): string
@@ -126,13 +132,13 @@ final class GraficoSvg
     }
 
     /** @param list<string> $nombres */
-    private static function leyenda(array $nombres, int $izq): string
+    private static function leyenda(array $nombres, int $izq, string $trama = 'url(#trama1)'): string
     {
         $out = '';
         $x = $izq;
         foreach ($nombres as $i => $nombre) {
             $out .= sprintf('<rect x="%d" y="4" width="10" height="10" fill="%s"/><text x="%d" y="13" class="g-et">%s</text>',
-                $x, self::relleno($i), $x + 14, Escaper::html($nombre));
+                $x, $i === 1 ? $trama : self::relleno($i), $x + 14, Escaper::html($nombre));
             $x += 24 + 7 * mb_strlen($nombre);
         }
         return $out;

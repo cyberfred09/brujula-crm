@@ -73,3 +73,9 @@ tr { break-inside: avoid; }
   .hoja { width: auto; min-height: calc(297mm - 24mm); margin: 0; padding: 0; box-shadow: none; }
   .a4-horizontal .hoja { width: auto; min-height: calc(210mm - 24mm); }
 }
+.lista-compacta { font-size: 8.5pt; margin: 4px 0; line-height: 1.5; }
+.gris { color: var(--gris); }
+.tabla-ficha th { width: 16%; background: var(--suave); font-weight: 600; color: var(--gris); }
+.tabla-ficha td { width: 34%; }
+.observacion { font-size: 9pt; margin: 4px 0; white-space: normal; }
+.sin-salto { white-space: nowrap; }

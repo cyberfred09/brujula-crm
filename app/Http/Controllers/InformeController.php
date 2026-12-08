@@ -28,11 +28,20 @@ final class InformeController extends CrmController
 {
     /** tipo => [título, descripción, permisos exigidos además de informes.ver] */
     public const INFORMES = [
+        'resumen' => ['Resumen ejecutivo', 'Una hoja para dirección: los KPIs del año frente al anterior, la cartera abierta y los principales clientes y comerciales.', ['oportunidades.ver_todas']],
         'vendedores' => ['Por vendedor', 'Ofertas, importe ganado y perdido, tasa de éxito, ticket medio y margen de cada comercial. Con un comercial elegido, su hoja individual.', []],
         'beneficio' => ['Beneficio bruto', 'Venta menos coste de las oportunidades ganadas: total, evolución mensual, las de más beneficio y las de margen negativo.', ['oportunidades.ver_costes']],
         'costes' => ['Costes', 'Coste de lo ganado por mes, proveedor y departamento, y su peso sobre la venta.', ['oportunidades.ver_costes']],
         'departamentos' => ['Por departamento', 'Ofertado, ganado, tasa de éxito y margen de cada departamento frente al año anterior.', ['oportunidades.ver_todas']],
+        'embudo' => ['Embudo por etapas', 'Cuántas oportunidades y qué importe hay en cada etapa del Kanban, y cuántos días pasan de media en cada una.', []],
+        'seguimiento' => ['Vencidas y por vencer', 'Ofertas abiertas ya vencidas y las que vencen en los próximos 30 días, por comercial. Para la reunión semanal (a fecha de hoy).', []],
+        'clientes' => ['Por cliente', 'Principales clientes por importe ganado, cuánto depende el negocio de los cinco primeros y clientes sin actividad en 12 meses.', ['oportunidades.ver_todas']],
+        'resultados' => ['Ganadas frente a perdidas', 'Por mes, comercial y departamento: número e importe ganado y perdido, éxito sobre las cerradas e importe rechazado.', ['oportunidades.ver_todas']],
+        'paises' => ['Por país y moneda', 'Ventas por país del cliente y exposición por moneda: importe en cada moneda y su equivalente en EUR.', ['oportunidades.ver_todas']],
     ];
+
+    /** Informes en A4 apaisado (tablas anchas). */
+    private const HORIZONTALES = ['vendedores', 'departamentos', 'resultados'];
 
     private const MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
 
@@ -113,9 +122,30 @@ final class InformeController extends CrmController
             case 'departamentos':
                 $datos['filas'] = $this->informes->departamentos($f);
                 break;
+            case 'resumen':
+                $datos += $this->informes->resumen($f);
+                break;
+            case 'embudo':
+                $datos += $this->informes->embudo($f);
+                break;
+            case 'seguimiento':
+                $datos += $this->informes->seguimiento($f);
+                break;
+            case 'clientes':
+                $datos += $this->informes->clientes($f);
+                break;
+            case 'resultados':
+                $datos += $this->informes->resultados($f);
+                break;
+            case 'paises':
+                $datos += $this->informes->paises($f);
+                break;
         }
+        $subtitulo = $tipo === 'seguimiento'
+            ? 'Situación a ' . date('d/m/Y') . ' · importes en EUR'
+            : 'Año ' . $anio . ' · importes en EUR';
 
-        $filtros = ['anio' => $anio, 'comercial' => $comercial, 'dep' => $dep !== '' ? $dep : null];
+        $filtros = ['anio' => $tipo === 'seguimiento' ? null : $anio, 'comercial' => $comercial, 'dep' => $dep !== '' ? $dep : null];
         $this->audit($request, 'informe.generado', 'informe', $tipo, array_filter($filtros, static fn ($v): bool => $v !== null));
 
         return $this->view->standalone($request, 'informes/hoja', $datos + [
@@ -123,6 +153,8 @@ final class InformeController extends CrmController
             'parte' => $parte,
             'tituloInforme' => $titulo,
             'periodo' => (string) $anio,
+            'subtitulo' => $subtitulo,
+            'horizontal' => in_array($parte, self::HORIZONTALES, true),
             'filtrosTexto' => $this->filtrosTexto($parte === 'vendedor' ? null : $comercial, $dep, $todas), // la hoja individual ya lo dice en el título
             'generadoPor' => (string) ($this->user($request)['nombre_completo'] ?? $this->user($request)['username'] ?? ''),
             'generadoEl' => date('d/m/Y H:i'),

@@ -46,11 +46,16 @@ defined('APP_ENTRY') || exit;
                 <?php endif; ?>
             </div>
         </div>
-        <?php if ($can('oportunidades.editar')): ?>
-        <a href="<?= $e($url('/oportunidades/' . (int) $o['id'] . '/editar')) ?>" class="btn-edit">
-            <i class="bi bi-pencil"></i> Editar
-        </a>
-        <?php endif; ?>
+        <div class="det-acciones">
+            <a href="<?= $e($url('/oportunidades/' . (int) $o['id'] . '/imprimir')) ?>" class="btn-print" target="_blank" rel="noopener">
+                <i class="bi bi-printer"></i> Imprimir
+            </a>
+            <?php if ($can('oportunidades.editar')): ?>
+            <a href="<?= $e($url('/oportunidades/' . (int) $o['id'] . '/editar')) ?>" class="btn-edit">
+                <i class="bi bi-pencil"></i> Editar
+            </a>
+            <?php endif; ?>
+        </div>
     </div>
 
     <!-- Pipeline -->
