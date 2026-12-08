@@ -45,6 +45,7 @@ final class AjustesController extends CrmController
     {
         return $this->view->page($request, 'ajustes/index', [
             'faltaConfigurar' => $this->etapas->faltaConfigurar(),
+            'actualizado' => $request->query('ok') === 'updated' ? Application::VERSION : null,
         ], ['title' => 'Ajustes', 'active' => 'ajustes']);
     }
 
