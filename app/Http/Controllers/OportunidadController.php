@@ -11,6 +11,7 @@ use App\Core\Security\Rbac;
 use App\Domain\Crm\ClienteRepository;
 use App\Domain\Crm\DepartamentoRepository;
 use App\Domain\Crm\Margen;
+use App\Domain\Crm\MonedaRepository;
 use App\Domain\Crm\Monedas;
 use App\Domain\Crm\TipoCambioService;
 use App\Domain\Crm\OportunidadRepository;
@@ -39,6 +40,7 @@ final class OportunidadController extends CrmController
         private readonly VendedorRepository $vendedores,
         private readonly DepartamentoRepository $departamentos,
         private readonly TipoCambioService $tiposCambio,
+        private readonly MonedaRepository $monedas,
     ) {
         parent::__construct($view, $audit, $rbac);
     }
@@ -115,7 +117,7 @@ final class OportunidadController extends CrmController
             'totalRechazado' => $totales['rechazado'],
             'totales' => $totales,
             'verCostes' => $verCostes,
-            'monedas' => Monedas::LISTA,
+            'monedas' => $this->monedas->activas(),
             'countTotal' => $countTotal,
             'countAceptadas' => $countAceptadas,
             'tasaExito' => $countTotal > 0 ? round(100 * $countAceptadas / $countTotal, 1) : 0,
@@ -180,7 +182,7 @@ final class OportunidadController extends CrmController
             'procesos' => $this->ops->estados(),
             'proveedores' => $this->proveedores->activos(),
             'deptos' => $this->departamentos->todos(),
-            'monedas' => Monedas::LISTA,
+            'monedas' => $this->monedas->activas((string) $o['moneda']),
             'verCostes' => $this->can($request, 'oportunidades.ver_costes'),
         ], ['title' => 'Editar · ' . $o['nro_oferta'], 'active' => 'oportunidades', 'css' => ['oportunidad.css']]);
     }
@@ -206,7 +208,7 @@ final class OportunidadController extends CrmController
             throw new HttpException(404);
         }
         $antes = $this->ops->find($id) ?? throw new HttpException(404);
-        $data = $this->datos($request);
+        $data = $this->datos($request, $antes);
         $this->exigirAlcance($request, $data);
         if ($this->ops->existeNroOferta((string) $data['nro_oferta'], $id)) {
             throw new HttpException(422, 'Ya existe otra oportunidad con ese número de oferta.');
@@ -297,7 +299,7 @@ final class OportunidadController extends CrmController
     }
 
     /** @return array<string, mixed> campos validados del formulario */
-    private function datos(Request $request): array
+    private function datos(Request $request, ?array $actual = null): array
     {
         $data = [
             'nro_oferta' => self::text($request, 'nro_oferta', 30),
@@ -327,8 +329,9 @@ final class OportunidadController extends CrmController
         if ($data['nro_oferta'] === null) {
             throw new HttpException(422, 'El número de oferta es obligatorio.');
         }
-        if (!Monedas::valida($data['moneda'])) {
-            throw new HttpException(422, 'Moneda no admitida.');
+        // Moneda activa en Ajustes → Monedas, o la que ya tenía la oportunidad (aunque luego se desactivara).
+        if ($data['moneda'] !== ($actual['moneda'] ?? null) && !$this->monedas->esActiva($data['moneda'])) {
+            throw new HttpException(422, 'Moneda no admitida: actívala en Ajustes → Monedas.');
         }
         // Quien no ve costes tampoco los modifica (en una edición se conserva el valor actual).
         if (!$this->can($request, 'oportunidades.ver_costes')) {

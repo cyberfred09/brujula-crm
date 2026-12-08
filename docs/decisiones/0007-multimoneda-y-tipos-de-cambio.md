@@ -2,6 +2,7 @@
 
 - Estado: aceptada
 - Fecha: 2026-12-06
+- Ampliada por la ADR 0013: las monedas ya no son una lista fija de 8 sino configurables (153 ISO 4217).
 
 ## Contexto
 v1.1 permite registrar cada oportunidad en su moneda (EUR por defecto). Lista y Kanban muestran los

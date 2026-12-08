@@ -13,7 +13,11 @@
 ## v1.1 — países del mundo ✅ (2026-12-08)
 - [x] Carga opcional de los 249 países de ISO 3166-1 en el Wizard y en Ajustes → Países (ADR 0012).
 
+## v1.2 — monedas configurables ✅ (2026-12-08)
+- [x] 153 monedas ISO 4217 opcionales en el Wizard y en Ajustes → Monedas (ADR 0013, migración 0002).
+
 ## v1.x — siguientes pasos
+- [ ] Actualizar la base de datos desde el navegador (sin `console migrate`) tras subir una versión nueva.
 - [ ] Revisión de seguridad completa de la v1.0 (`/estandar:revision-seguridad`) y su informe en `docs/seguridad/`.
 - [ ] Traducción de la interfaz (i18n) empezando por inglés.
 - [ ] Quitar la excepción `style-src-attr` (atributos `style` → clases, ADR 0003).
@@ -21,6 +25,5 @@
 - [ ] Proxies de confianza (`trusted_proxies`) para despliegues detrás de un proxy TLS.
 - [ ] Auditoría: ocultar costes a roles con `auditoria.ver` sin `oportunidades.ver_costes`.
 - [ ] Tipos de cambio: rechazar variaciones anómalas (> 20 %) de la fuente externa.
-- [ ] Monedas configurables desde Ajustes.
 - [ ] Copias de seguridad programables desde la interfaz.
 - [ ] Opcional: usuario de BD migrador separado del de la aplicación (ADR 0005).

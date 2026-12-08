@@ -11,8 +11,10 @@ defined('APP_ENTRY') || exit;
  * Tipos de cambio respecto al EUR (1 EUR = tasa moneda), con caché diaria en `tipos_cambio`.
  *
  * Fuentes (ADR 0007):
- *   1. BCE — tipos de referencia oficiales (USD, GBP, CHF, MXN…), sin clave.
- *   2. ExchangeRate-API (open.er-api.com) — para monedas que el BCE no publica (CLP, COP, MAD), sin clave.
+ *   1. BCE — tipos de referencia oficiales (~30 monedas: USD, GBP, CHF, MXN…), sin clave.
+ *   2. ExchangeRate-API (open.er-api.com) — para las que el BCE no publica (CLP, COP, MAD…), sin clave.
+ * Se descargan las monedas de la instalación (tabla `monedas`, ADR 0013); las dos fuentes cubren
+ * todas las de MonedasDelMundo.
  * Solo se envían peticiones GET a URL fijas: ningún dato del CRM sale del servidor.
  *
  * Si no hay conexión se usa el último tipo guardado (y se indica su fecha). Sin ninguno → null.
@@ -45,7 +47,7 @@ final class TipoCambioService
         if ($moneda === Monedas::BASE) {
             return ['tasa' => 1.0, 'fecha' => date('Y-m-d'), 'fuente' => 'base'];
         }
-        if (!Monedas::valida($moneda)) {
+        if (!isset(MonedasDelMundo::LISTA[$moneda])) {
             return null;
         }
         $hoy = $this->ultima($moneda);
@@ -64,7 +66,7 @@ final class TipoCambioService
     public function actualizar(): array
     {
         $this->intentado = true;
-        $faltan = array_diff(array_keys(Monedas::LISTA), [Monedas::BASE]);
+        $faltan = array_values(array_diff((new MonedaRepository($this->db))->codigos(), [Monedas::BASE]));
         $guardadas = [];
 
         [$fechaBce, $bce] = $this->leerBce();

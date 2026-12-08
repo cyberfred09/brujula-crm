@@ -41,7 +41,7 @@ con catálogos propios de prueba (`tests/CatalogosDePrueba.php`).
 - `app/Http/` controladores, `CrmView`, `templates/`. `app/routes.php` rutas con su permiso.
   `app/schedule.php` registro de tareas.
 - `installer/` Wizard: bienvenida → BD → empresa → administrador → listo.
-- `database/migrations/` migraciones inmutables (`0001_esquema_inicial`).
+- `database/migrations/` migraciones inmutables (`0001_esquema_inicial`, `0002_monedas`).
 - `config/` `*.example.php` versionados; `app.php` y `database.php` generados (0600, no versionados).
 - `storage/` sesiones, logs, caché, `cron.json`, `app/empresa/` (logo), `installed.lock` (no versionado).
 
@@ -55,7 +55,10 @@ con catálogos propios de prueba (`tests/CatalogosDePrueba.php`).
 - **Ningún id fijo de catálogos** en el código: aceptada/rechazada/en curso por `status_oferta.tipo` y
   cierre por `estado_proceso.es_final` (`Margen::aceptada()`, `cerrada()`, `vencida()`, `Margen::*_SQL`; ADR 0010).
 - **Sin datos de negocio precargados**: los seeders solo crean roles y permisos (ADR 0006). Única excepción,
-  siempre a elección del usuario: los países del mundo (`PaisesDelMundo`, ADR 0012).
+  siempre a elección del usuario: los países y las monedas del mundo (`PaisesDelMundo`, `MonedasDelMundo`,
+  ADR 0012 y 0013). El EUR (moneda base) existe siempre.
+- Monedas: las admitidas son las activas de la tabla `monedas` (`MonedaRepository::esActiva`/`activas`);
+  formato con `Monedas::formatear` / `$money`. Nunca una lista fija de monedas en el código.
 - **Ningún trigger obligatorio** (MySQL con binlog no los permite sin SUPER): la lógica va en la aplicación;
   un trigger solo como defensa extra y precedido de `-- brujula:opcional` (ADR 0011). El historial de
   oportunidades lo escribe `OportunidadRepository` (crear/actualizar/moverProceso con el usuario).
@@ -70,7 +73,7 @@ con catálogos propios de prueba (`tests/CatalogosDePrueba.php`).
 - Marca: nada de nombres, logos ni datos de empresas reales en el código, los tests ni la documentación.
 
 ## Estado y roadmap
-- Versión: 1.1.0 (2026-12-08) · `SCHEMA_VERSION`: `0001_esquema_inicial`.
+- Versión: 1.2.0 (2026-12-08) · `SCHEMA_VERSION`: `0002_monedas`.
 - Siguiente: ver `docs/roadmap.md`.
 
 ## Notas para Claude
