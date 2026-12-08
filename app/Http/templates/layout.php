@@ -45,7 +45,7 @@ defined('APP_ENTRY') || exit;
     </a>
     <nav class="topbar-nav">
         <?php foreach ($nav as $item): ?>
-        <a href="<?= $e($url($item['path'])) ?>" class="<?= $item['active'] ? 'active' : '' ?>">
+        <a href="<?= $e($url($item['path'])) ?>" class="<?= $item['active'] ? 'active' : '' ?>" title="<?= $e($item['label']) ?>">
             <i class="bi <?= $e($item['icon']) ?>"></i> <span><?= $e($item['label']) ?></span>
         </a>
         <?php endforeach; ?>
