@@ -10,13 +10,13 @@ Se instala desde el navegador, sin terminal ni cron.</p>
 
 ## Qué incluye
 - **Oportunidades** en lista y en Kanban por etapas, con vencimientos, importes ofertado/aprobado/rechazado,
-  coste y margen, en la moneda de cada oferta (tipos de cambio del BCE congelados al registrar).
+  coste y margen, en la moneda de cada oferta (153 monedas; tipos de cambio diarios congelados al registrar).
 - **Clientes, contactos, proveedores, equipo comercial** y departamentos.
 - **Dashboard** de KPIs: tasa de éxito, pipeline, márgenes por comercial, departamento y periodo.
 - **Tu marca**: el logo y los datos de tu empresa aparecen arriba a la derecha en todas las páginas
   y en la pantalla de acceso.
 - **Etapas y estados a tu medida** (o una plantilla básica con un clic). Ningún dato precargado,
-  salvo la lista de países del mundo si la eliges al instalar.
+  salvo las listas de países y monedas del mundo si las eliges al instalar.
 - **Roles** (Lectura, Comercial, Jefe de ventas, Administrador) con permisos `modulo.accion`; cada
   comercial ve solo lo suyo.
 - **Auditoría** append-only con hash encadenado, verificada automáticamente cada semana.
@@ -37,7 +37,7 @@ Se instala desde el navegador, sin terminal ni cron.</p>
      el administrador de archivos del hosting o por FTP; demuestra que eres el dueño del servidor);
    - comprobará los requisitos y que ningún fichero interno sea accesible desde la web;
    - te pedirá la base de datos, **los datos y el logo de tu empresa** (y si quieres cargar los 249
-     países del mundo), y la cuenta de administrador.
+     países y las 153 monedas del mundo), y la cuenta de administrador.
 4. Listo. El asistente se bloquea y borra la clave. Entra en **Ajustes → Etapas y estados** para
    definir tu proceso de venta (o usa la plantilla básica).
 

@@ -6,28 +6,17 @@ namespace App\Domain\Crm;
 defined('APP_ENTRY') || exit;
 
 /**
- * Monedas admitidas en las oportunidades (lista blanca ISO 4217) y formato de importes.
- * Añadir una moneda = añadirla aquí (y comprobar que TipoCambioService la obtiene).
+ * Moneda base y formato de importes. Qué monedas puede usar cada instalación está en la tabla
+ * `monedas` (MonedaRepository); sus datos (nombre, símbolo, decimales) en MonedasDelMundo.
  */
 final class Monedas
 {
     public const BASE = 'EUR';
 
-    /** código => [nombre, símbolo, decimales] */
-    public const LISTA = [
-        'EUR' => ['Euro', '€', 2],
-        'USD' => ['Dólar estadounidense', 'US$', 2],
-        'GBP' => ['Libra esterlina', '£', 2],
-        'CHF' => ['Franco suizo', 'CHF', 2],
-        'MXN' => ['Peso mexicano', 'MX$', 2],
-        'CLP' => ['Peso chileno', 'CLP$', 0],
-        'COP' => ['Peso colombiano', 'COL$', 0],
-        'MAD' => ['Dírham marroquí', 'MAD', 2],
-    ];
-
-    public static function valida(?string $codigo): bool
+    /** @return array{0: string, 1: string, 2: int} [nombre, símbolo, decimales] */
+    public static function info(string $codigo): array
     {
-        return $codigo !== null && isset(self::LISTA[$codigo]);
+        return MonedasDelMundo::LISTA[$codigo] ?? [$codigo, $codigo, 2];
     }
 
     /** Importe con su moneda en formato español: «1.234,50 €», «1.234.567 CLP$». */
@@ -36,7 +25,7 @@ final class Monedas
         if ($importe === null || $importe === '') {
             return '—';
         }
-        [, $simbolo, $dec] = self::LISTA[$moneda] ?? [$moneda, $moneda, 2];
+        [, $simbolo, $dec] = self::info($moneda);
         return number_format((float) $importe, $decimales ?? $dec, ',', '.') . ' ' . $simbolo;
     }
 }
