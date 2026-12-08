@@ -18,6 +18,7 @@ use App\Domain\Crm\OportunidadRepository;
 use App\Domain\Crm\ProveedorRepository;
 use App\Domain\Crm\VendedorRepository;
 use App\Http\CrmView;
+use App\Http\FiltrosOportunidades;
 
 defined('APP_ENTRY') || exit;
 
@@ -47,18 +48,7 @@ final class OportunidadController extends CrmController
 
     public function index(Request $request): Response
     {
-        $q = static fn (string $k): string => mb_substr(trim((string) $request->query($k, '')), 0, 100);
-        $int = static fn (string $k): ?int => ctype_digit($q($k)) && (int) $q($k) > 0 ? (int) $q($k) : null;
-        $mes = static fn (string $k): ?string => preg_match('/^(\d{4})-(0[1-9]|1[0-2])$/', $q($k)) ? $q($k) : null;
-
-        $mesIni = $mes('mes_ini');
-        $mesFin = $mes('mes_fin');
-        $filtros = [
-            'cliente' => $int('cliente'), 'comercial' => $int('comercial'), 'status' => $int('status'), 'proceso' => $int('proceso'),
-            'desde' => $mesIni !== null ? $mesIni . '-01' : null,
-            'hasta' => $mesFin !== null ? (new \DateTimeImmutable($mesFin . '-01'))->format('Y-m-t') : null,
-            'buscar' => $q('buscar'),
-        ];
+        $filtros = FiltrosOportunidades::desde($request);
         $verCostes = $this->can($request, 'oportunidades.ver_costes');
         $oportunidades = $this->ops->listar($filtros, $this->alcance($request));
         $totales = ['ofertado' => 0.0, 'aprobado' => 0.0, 'rechazado' => 0.0, 'precio' => 0.0, 'coste' => 0.0, 'conCoste' => 0, 'sinTasa' => 0];
@@ -123,7 +113,7 @@ final class OportunidadController extends CrmController
             'tasaExito' => $countTotal > 0 ? round(100 * $countAceptadas / $countTotal, 1) : 0,
             'f_cliente' => $filtros['cliente'] ?? '', 'f_comercial' => $filtros['comercial'] ?? '',
             'f_status' => $filtros['status'] ?? '', 'f_proceso' => $filtros['proceso'] ?? '',
-            'f_mes_ini' => $mesIni ?? '', 'f_mes_fin' => $mesFin ?? '', 'f_buscar' => $filtros['buscar'],
+            'f_mes_ini' => substr((string) $filtros['desde'], 0, 7), 'f_mes_fin' => substr((string) $filtros['hasta'], 0, 7), 'f_buscar' => $filtros['buscar'],
             'vistaInicial' => $request->query('vista') === 'lista' ? 'list' : '',
         ], ['title' => 'Oportunidades', 'active' => 'oportunidades', 'js' => ['oportunidades.js'],
             'btnNuevo' => $puedeCrear ? ['label' => 'Nueva Oportunidad', 'modal' => '#modalOp'] : null]);

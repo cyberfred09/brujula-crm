@@ -20,6 +20,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ClienteController;
 use App\Http\Controllers\ContactoController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ExportarController;
 use App\Http\Controllers\InformeController;
 use App\Http\Controllers\DepartamentoController;
 use App\Http\Controllers\OportunidadController;
@@ -95,6 +96,7 @@ return static function (Router $router): void {
 
         $r->get('/dashboard', [DashboardController::class, 'index'], 'dashboard')->can('dashboard.ver');
         $r->get('/informes', [InformeController::class, 'index'], 'informes')->can('informes.ver');
+        $r->get('/exportar/{entidad:[a-z]+}', [ExportarController::class, 'exportar'])->can('datos.exportar');
         $r->get('/informes/{tipo:[a-z]+}', [InformeController::class, 'ver'])->can('informes.ver');
 
         // Administración
