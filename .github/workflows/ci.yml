@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: ci-root-only
+          MARIADB_USER: brujula_test
+          MARIADB_PASSWORD: ci-only-password
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 5s --health-timeout 5s --health-retries 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.2"
+          extensions: pdo, pdo_mysql, sodium, mbstring, intl, gd, curl
+          coverage: none
+      - name: Cliente de MariaDB (mysqldump/mysql para BackupTest)
+        # El cliente reciente exige TLS por defecto y el contenedor de CI no lo ofrece (red local del runner).
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq mariadb-client
+          printf '[client]\nskip-ssl\n' > ~/.my.cnf
+      - name: Usuario de pruebas limitado a brujula_test_%
+        run: >
+          mysql -h 127.0.0.1 -u root -pci-root-only
+          -e "GRANT ALL PRIVILEGES ON \`brujula\\_test\\_%\`.* TO 'brujula_test'@'%'; FLUSH PRIVILEGES;"
+      - name: Lint
+        run: find . -name '*.php' -not -path './vendor/*' -print0 | xargs -0 -n1 php -l > /dev/null && php -l console
+      - name: Tests (Unit + Security + Integration)
+        env:
+          APP_TEST_DB_HOST: 127.0.0.1
+          APP_TEST_DB_USER: brujula_test
+          APP_TEST_DB_PASSWORD: ci-only-password
+          CRM_MYSQL_BIN: /usr/bin
+        run: php tests/run.php

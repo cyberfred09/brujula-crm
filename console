@@ -1,0 +1,208 @@
+#!/usr/bin/env php
+<?php
+/**
+ * Brújula CRM - Consola de mantenimiento.
+ *
+ *   php console migrate [--target=VERSION | --all]   Aplica migraciones pendientes
+ *   php console migrate:status                      Estado de cada migración
+ *   php console audit:verify                        Verifica la cadena de hashes del log de auditoría
+ *   php console cron:run [--todas]                  Ejecuta las tareas automáticas pendientes
+ *   php console help                                Todos los comandos
+ */
+declare(strict_types=1);
+
+PHP_SAPI === 'cli' || exit(1);
+
+define('APP_ENTRY', true);
+define('APP_ROOT', __DIR__);
+
+require APP_ROOT . '/app/bootstrap.php';
+
+use App\Core\Application;
+use App\Core\Config;
+use App\Core\Database\Backup;
+use App\Core\Database\Connection;
+use App\Core\Database\MigrationRunner;
+use App\Core\Scheduler\Scheduler;
+use App\Core\Security\AuditTrail;
+use App\Domain\Crm\TipoCambioService;
+use App\Domain\Tareas\TareasProgramadas;
+use App\Domain\User\RbacSeeder;
+
+$out = static fn (string $line = '') => fwrite(STDOUT, $line . PHP_EOL);
+$fail = static function (string $message): never {
+    fwrite(STDERR, "\e[31mError:\e[0m {$message}" . PHP_EOL);
+    exit(1);
+};
+
+$app = new Application(APP_ROOT);
+$command = $argv[1] ?? 'help';
+$options = [];
+foreach (array_slice($argv, 2) as $arg) {
+    if (preg_match('/^--([a-z\-]+)(?:=(.*))?$/', $arg, $m)) {
+        $options[$m[1]] = $m[2] ?? true;
+    }
+}
+
+$needsInstall = static function () use ($app, $fail): Connection {
+    if (!$app->isInstalled()) {
+        $fail('La aplicación no está instalada. Usa el Wizard web (/install).');
+    }
+    return $app->container()->get(Connection::class);
+};
+
+try {
+    switch ($command) {
+        case 'migrate':
+            $db = $needsInstall();
+            $runner = new MigrationRunner($db, APP_ROOT . '/database/migrations');
+            if (($drift = $runner->drift()) !== []) {
+                $fail('Migraciones aplicadas modificadas o eliminadas: ' . implode(', ', array_keys($drift)));
+            }
+            $target = isset($options['all']) ? null : (is_string($options['target'] ?? null) ? $options['target'] : Application::SCHEMA_VERSION);
+            $applied = $runner->migrate($target);
+            // Seeder idempotente: una actualización recibe los permisos nuevos.
+            RbacSeeder::run($db);
+            $out($applied === [] ? 'Nada que migrar (objetivo: ' . ($target ?? 'todas') . ').' : 'Aplicadas: ' . implode(', ', $applied));
+            break;
+
+        case 'migrate:status':
+            $runner = new MigrationRunner($needsInstall(), APP_ROOT . '/database/migrations');
+            $applied = $runner->applied();
+            $drift = $runner->drift();
+            foreach ($runner->available() as $version => $file) {
+                $state = match (true) {
+                    isset($drift[$version]) => "\e[31mMODIFICADA\e[0m",
+                    isset($applied[$version]) => "\e[32maplicada\e[0m ",
+                    default => "\e[33mpendiente\e[0m",
+                };
+                $out(sprintf('  %s  %s%s', $state, $version, $version === Application::SCHEMA_VERSION ? '  ← objetivo de esta versión' : ''));
+            }
+            break;
+
+        case 'db:seed':
+            $db = $needsInstall();
+            RbacSeeder::run($db);
+            $out('Roles y permisos al día (seeder idempotente).');
+            break;
+
+        case 'backup:crear':
+            // Copia cifrada. Frase de paso en la variable de entorno CRM_BACKUP_CLAVE (nunca como argumento).
+            $db = $needsInstall();
+            $frase = (string) getenv('CRM_BACKUP_CLAVE');
+            Backup::validarFrase($frase);
+            $dir = is_string($options['salida'] ?? null) ? $options['salida'] : APP_ROOT . '/storage/backups';
+            if (!is_dir($dir) && !@mkdir($dir, 0700, true)) {
+                $fail("No se pudo crear el directorio {$dir}.");
+            }
+            $cfg = $app->container()->get(Config::class);
+            $file = rtrim($dir, '/\\') . '/crm_' . date('Ymd_His') . '.crmbk';
+            $size = (new Backup((array) $cfg->get('database'), (string) $cfg->get('app.mysql_bin', '')))->crear($file, $frase);
+            (new AuditTrail($db))->record(null, 'system.backup', 'system', 'database', [
+                'fichero' => basename($file), 'bytes' => $size, 'sha256' => hash_file('sha256', $file),
+            ], '127.0.0.1', 'console');
+            $out("Copia cifrada creada: {$file} (" . number_format($size / 1024, 1, ',', '.') . ' KB)');
+            $out('SHA-256: ' . hash_file('sha256', $file));
+            $out('Guarda la frase de paso por separado: sin ella la copia no se puede restaurar.');
+            break;
+
+        case 'backup:verificar':
+            // Comprueba que la copia se descifra (frase correcta, fichero íntegro) y resume su contenido.
+            $file = is_string($options['fichero'] ?? null) ? $options['fichero'] : $fail('Indica --fichero=RUTA.');
+            $sql = Backup::descifrar($file, (string) getenv('CRM_BACKUP_CLAVE'));
+            $out('Copia íntegra y descifrable: ' . preg_match_all('/^CREATE TABLE/m', $sql) . ' tablas, '
+                . preg_match_all('/^INSERT INTO/m', $sql) . ' bloques de datos, '
+                . number_format(strlen($sql) / 1024, 1, ',', '.') . ' KB de SQL.');
+            break;
+
+        case 'backup:restaurar':
+            // Restaura en una BD VACÍA. Por defecto la de config/database.php; --bd=NOMBRE para otra.
+            $file = is_string($options['fichero'] ?? null) ? $options['fichero'] : $fail('Indica --fichero=RUTA.');
+            $cfg = (array) $app->container()->get(Config::class)->get('database');
+            if (is_string($options['bd'] ?? null)) {
+                if (!preg_match('/^[A-Za-z0-9_]{1,64}$/', $options['bd'])) {
+                    $fail('Nombre de base de datos no válido.');
+                }
+                $cfg['database'] = $options['bd'];
+            }
+            if (!isset($options['confirmar'])) {
+                $out("Se restaurará {$file} en la base de datos «{$cfg['database']}» (debe estar vacía).");
+                $out('Repite el comando con --confirmar.');
+                exit(1);
+            }
+            (new Backup($cfg, (string) $app->container()->get(Config::class)->get('app.mysql_bin', '')))->restaurar($file, (string) getenv('CRM_BACKUP_CLAVE'));
+            $out("\e[32mRestaurada en «{$cfg['database']}».\e[0m Comprueba con: php console audit:verify");
+            break;
+
+        case 'tipos:actualizar':
+            // Tipos de cambio del día (BCE + ExchangeRate-API) y tipo congelado de las oportunidades que no lo tenían.
+            $db = $needsInstall();
+            $servicio = new TipoCambioService($db);
+            $tasas = $servicio->actualizar();
+            foreach ($servicio->errores() as $fuente => $motivo) {
+                $out("\e[33mAviso:\e[0m {$fuente} no disponible: {$motivo}");
+            }
+            if ($tasas === []) {
+                $fail('No se pudo obtener ningún tipo de cambio (¿sin conexión?). Se seguirán usando los últimos guardados.');
+            }
+            foreach ($tasas as $moneda => $tasa) {
+                $out(sprintf('  1 EUR = %s %s  (%s)', rtrim(rtrim(number_format($tasa, 6, ',', '.'), '0'), ','), $moneda, $servicio->ultima($moneda)['fuente'] ?? '?'));
+            }
+            $out('Oportunidades sin tipo de cambio completadas: ' . $servicio->completarPendientes());
+            break;
+
+        case 'cron:run':
+            // Las mismas tareas que lanza el cron web. Útil si se prefiere un cron real (y app.cron_web = false).
+            $needsInstall();
+            $results = $app->container()->get(Scheduler::class)->run(isset($options['todas']));
+            if ($results === null) {
+                $out('Otra ejecución está en curso: no se hace nada.');
+                break;
+            }
+            if ($results === []) {
+                $out('Ninguna tarea pendiente (usa --todas para forzarlas).');
+            }
+            foreach ($results as $name => $r) {
+                $out(sprintf('  %s %-14s %s', $r['ok'] ? "\e[32m✔\e[0m" : "\e[31m✘\e[0m", $name, $r['message']));
+            }
+            break;
+
+        case 'cron:status':
+            $needsInstall();
+            $scheduler = $app->container()->get(Scheduler::class);
+            $state = $scheduler->state();
+            foreach ($scheduler->names() as $name) {
+                $t = $state[$name] ?? null;
+                $out(sprintf('  %-14s %s', $name, TareasProgramadas::NOMBRES[$name] ?? ''));
+                $out($t === null ? '      Nunca ejecutada (se ejecutará en la próxima visita).' : sprintf(
+                    '      Última: %s (%s) · Próxima: %s · %s',
+                    date('Y-m-d H:i', (int) $t['last_run']),
+                    $t['ok'] ? 'correcta' : "\e[31mfallida\e[0m",
+                    date('Y-m-d H:i', (int) $t['next_run']),
+                    $t['message']
+                ));
+            }
+            break;
+
+        case 'audit:verify':
+            $broken = (new AuditTrail($needsInstall()))->verify();
+            $broken === null ? $out("\e[32mCadena de auditoría íntegra.\e[0m") : $fail("Cadena rota en audit_logs.id = {$broken}");
+            break;
+
+        default:
+            $out('Brújula CRM ' . Application::VERSION . ' · consola');
+            $out();
+            $out('  migrate [--target=VERSION|--all]   Aplica migraciones (por defecto hasta ' . Application::SCHEMA_VERSION . ')');
+            $out('  migrate:status                    Estado de las migraciones');
+            $out('  audit:verify                      Verifica la integridad del log de auditoría');
+            $out('  db:seed                           Roles y permisos (idempotente)');
+            $out('  tipos:actualizar                  Tipos de cambio del día (también es automático)');
+            $out('  cron:run [--todas]                Ejecuta las tareas automáticas pendientes');
+            $out('  cron:status                       Estado de las tareas automáticas');
+            $out('  backup:crear [--salida=DIR]       Copia cifrada (frase en la variable CRM_BACKUP_CLAVE)');
+            $out('  backup:verificar --fichero=F      Comprueba que la copia se descifra y está íntegra');
+            $out('  backup:restaurar --fichero=F [--bd=NOMBRE] --confirmar   Restaura en una BD vacía');
+    }
+} catch (Throwable $e) {
+    $fail($e->getMessage());
+}

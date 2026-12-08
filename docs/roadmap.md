@@ -1,0 +1,22 @@
+# Roadmap — Brújula CRM
+
+## v1.0 — primera versión libre ✅ (2026-12-08)
+- [x] Código del CRM de origen (núcleo `plantilla-php-base`, RBAC, auditoría, márgenes multimoneda)
+      sin historial, datos ni marca de terceros. Licencia AGPL-3.0.
+- [x] Esquema consolidado y sin datos precargados (ADR 0006).
+- [x] Cron web sin configuración (ADR 0008).
+- [x] Datos y logo de la empresa en el Wizard y en Ajustes (ADR 0009).
+- [x] Etapas y estados editables con significado (ADR 0010).
+- [x] Tests Unit / Security / Integration (88) e instalación completa por HTTP verificada.
+
+## v1.x — siguientes pasos
+- [ ] Revisión de seguridad completa de la v1.0 (`/estandar:revision-seguridad`) y su informe en `docs/seguridad/`.
+- [ ] Traducción de la interfaz (i18n) empezando por inglés.
+- [ ] Quitar la excepción `style-src-attr` (atributos `style` → clases, ADR 0003).
+- [ ] MFA para el rol Administrador.
+- [ ] Proxies de confianza (`trusted_proxies`) para despliegues detrás de un proxy TLS.
+- [ ] Auditoría: ocultar costes a roles con `auditoria.ver` sin `oportunidades.ver_costes`.
+- [ ] Tipos de cambio: rechazar variaciones anómalas (> 20 %) de la fuente externa.
+- [ ] Monedas configurables desde Ajustes.
+- [ ] Copias de seguridad programables desde la interfaz.
+- [ ] Opcional: usuario de BD migrador separado del de la aplicación (ADR 0005).

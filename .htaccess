@@ -1,0 +1,26 @@
+# Brújula CRM - Protección para instalaciones en subcarpeta / hosting compartido.
+# Si el DocumentRoot apunta a /public este archivo no se usa.
+Options -Indexes -MultiViews
+DirectoryIndex index.php
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Archivos y carpetas ocultos (.git, .env, .htaccess...)
+    RewriteRule (^|/)\. - [F,L]
+
+    # Directorios internos
+    RewriteRule ^(app|config|database|docker|docs|modules|storage|tests|installer|vendor|\.github|\.claude)(/|$) - [F,L]
+
+    # Ficheros raíz que no deben servirse
+    RewriteRule ^(console|composer\.(json|lock)|phpunit\.xml(\.dist)?|CLAUDE\.md|README\.md|CHANGELOG\.md|LICENSE|SECURITY\.md|CONTRIBUTING\.md|THIRD_PARTY\.md)$ - [F,L]
+
+    # Todo lo demás se resuelve dentro de /public
+    RewriteCond %{REQUEST_URI} !/public/
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+
+# Extensiones sensibles en cualquier subdirectorio
+<FilesMatch "\.(sql|md|lock|log|dist|example|ya?ml|ini|sh|bak|swp|py)$">
+    Require all denied
+</FilesMatch>

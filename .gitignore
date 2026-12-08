@@ -1,0 +1,25 @@
+# Configuración con secretos (solo se versionan los *.example.php)
+/config/*.php
+!/config/*.example.php
+.env
+*.env
+
+# Volcados de BD con datos reales
+/database/dumps/
+*.sql
+!/database/crear_usuario_app.sql
+!/database/migrations/*.sql
+
+# Sistema / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.log
+
+# Datos de ejecución y credenciales de pruebas
+/storage/**
+!/storage/**/
+!/storage/**/.gitkeep
+!/storage/.htaccess
+/tests/database.local.php

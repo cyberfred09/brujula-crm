@@ -1,0 +1,5 @@
+*.sql text eol=lf
+*.php text eol=lf
+console text eol=lf
+*.png binary
+public/assets/vendor/** -text
