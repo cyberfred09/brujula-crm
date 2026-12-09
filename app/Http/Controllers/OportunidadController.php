@@ -345,8 +345,19 @@ final class OportunidadController extends CrmController
             'factura_venta' => self::text($request, 'factura_venta', 30),
             'observacion' => self::text($request, 'observacion', 5000),
         ];
-        if ($data['nro_oferta'] === null) {
-            throw new HttpException(422, 'El número de oferta es obligatorio.');
+        // Obligatorios (decisión F de la v2, los mismos que en la importación).
+        $faltan = [];
+        foreach (['nro_oferta' => 'número de oferta', 'fecha_emision' => 'fecha de emisión', 'fecha_vencimiento' => 'fecha de vencimiento',
+            'referencia' => 'referencia', 'cliente_id' => 'cliente', 'comercial_id' => 'comercial'] as $campo => $nombre) {
+            if ($data[$campo] === null) {
+                $faltan[] = $nombre;
+            }
+        }
+        if ($faltan !== []) {
+            throw new HttpException(422, 'Faltan campos obligatorios: ' . implode(', ', $faltan) . '.');
+        }
+        if ($data['fecha_vencimiento'] < $data['fecha_emision']) {
+            throw new HttpException(422, 'La fecha de vencimiento no puede ser anterior a la de emisión.');
         }
         // Moneda activa en Ajustes → Monedas, o la que ya tenía la oportunidad (aunque luego se desactivara).
         if ($data['moneda'] !== ($actual['moneda'] ?? null) && !$this->monedas->esActiva($data['moneda'])) {

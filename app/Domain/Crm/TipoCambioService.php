@@ -107,6 +107,25 @@ final class TipoCambioService
         return $completadas;
     }
 
+    /**
+     * Tipo guardado del día $fecha o el anterior más próximo (BCE primero en la misma fecha); si no hay
+     * ninguno anterior, el último disponible. Nunca descarga: para importaciones en bloque.
+     *
+     * @return array{tasa: float, fecha: string, fuente: string}|null
+     */
+    public function enFecha(string $moneda, string $fecha): ?array
+    {
+        if ($moneda === Monedas::BASE) {
+            return ['tasa' => 1.0, 'fecha' => $fecha, 'fuente' => 'base'];
+        }
+        $row = $this->db->selectOne(
+            "SELECT tasa, fecha, fuente FROM tipos_cambio WHERE moneda = ? AND fecha <= ?
+              ORDER BY fecha DESC, (fuente = 'BCE') DESC LIMIT 1",
+            [$moneda, $fecha]
+        );
+        return $row === null ? $this->ultima($moneda) : ['tasa' => (float) $row['tasa'], 'fecha' => (string) $row['fecha'], 'fuente' => (string) $row['fuente']];
+    }
+
     /** @return array{tasa: float, fecha: string, fuente: string}|null */
     public function ultima(string $moneda): ?array
     {

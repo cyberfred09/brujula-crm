@@ -225,7 +225,6 @@ final class OportunidadRepository
         return $this->db->scalar('SELECT 1 FROM estado_proceso WHERE id = ?', [$id]) !== null;
     }
 
-    /** @return array{0: string, 1: list<int>} condición SQL de alcance sobre el alias dado */
     /** Condición SQL del alcance de un usuario (null = todo el equipo). @return array{0: string, 1: list<int>} */
     public static function alcance(string $alias, ?int $alcance): array
     {

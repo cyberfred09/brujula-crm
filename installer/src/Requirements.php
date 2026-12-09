@@ -30,6 +30,7 @@ final class Requirements
         'curl' => 'descargar los tipos de cambio (sin curl se usa allow_url_fopen si está activo)',
         'sodium' => 'cifrado de secretos en la configuración (necesario cuando se usen)',
         'zlib' => 'exportar e importar hojas de Excel (.xlsx)',
+        'xmlreader' => 'importar hojas de Excel (.xlsx); sin ella se puede importar en .csv',
     ];
     private const WRITABLE_DIRS = ['config', 'storage', 'storage/logs', 'storage/sessions', 'storage/cache', 'storage/app'];
     /** Archivos internos que existen y NUNCA deben servirse por HTTP. */

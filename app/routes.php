@@ -21,6 +21,7 @@ use App\Http\Controllers\ClienteController;
 use App\Http\Controllers\ContactoController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExportarController;
+use App\Http\Controllers\ImportarController;
 use App\Http\Controllers\InformeController;
 use App\Http\Controllers\DepartamentoController;
 use App\Http\Controllers\OportunidadController;
@@ -97,6 +98,12 @@ return static function (Router $router): void {
         $r->get('/dashboard', [DashboardController::class, 'index'], 'dashboard')->can('dashboard.ver');
         $r->get('/informes', [InformeController::class, 'index'], 'informes')->can('informes.ver');
         $r->get('/exportar/{entidad:[a-z]+}', [ExportarController::class, 'exportar'])->can('datos.exportar');
+        $r->get('/importar/oportunidades', [ImportarController::class, 'index'], 'importar')->can('datos.importar');
+        $r->get('/importar/oportunidades/plantilla', [ImportarController::class, 'plantilla'])->can('datos.importar');
+        $r->post('/importar/oportunidades', [ImportarController::class, 'subir'])->can('datos.importar');
+        $r->get('/importar/oportunidades/{token:[a-f0-9]{32}}', [ImportarController::class, 'revisar'])->can('datos.importar');
+        $r->get('/importar/oportunidades/{token:[a-f0-9]{32}}/errores', [ImportarController::class, 'errores'])->can('datos.importar');
+        $r->post('/importar/oportunidades/{token:[a-f0-9]{32}}/confirmar', [ImportarController::class, 'confirmar'])->can('datos.importar');
         $r->get('/informes/{tipo:[a-z]+}', [InformeController::class, 'ver'])->can('informes.ver');
 
         // Administración
