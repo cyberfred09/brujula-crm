@@ -24,7 +24,7 @@ Especificación: `docs/especificaciones/v2-informes-e-importacion.md`.
 - [x] V2-a Informes A4 con los dos logos: por vendedor, beneficio bruto, costes, por departamento.
 - [x] V2-b Resumen ejecutivo, embudo, seguimiento de vencidas, por cliente, ganadas/perdidas, por país y moneda; ficha imprimible.
 - [x] V2-c Exportar oportunidades y directorio a Excel (.xlsx).
-- [ ] V2-d Importar oportunidades desde Excel/CSV con plantilla y vista previa.
+- [x] V2-d Importar oportunidades desde Excel/CSV con plantilla y vista previa.
 - [ ] V2-e Importar clientes, vendedores, contactos y proveedores.
 
 ## v1.x — siguientes pasos

@@ -325,7 +325,8 @@ final class ImportadorOportunidades
         }
         $datos = $this->datosActualizados($d, $indice, $existente, $notas);
         if ($datos === []) {
-            $notas[] = 'Sin cambios.';
+            return ['fila' => $num, 'estado' => ResultadoImportacion::OMITIDA, 'errores' => [], 'notas' => ['Ya está igual: sin cambios.'],
+                'nro' => $nro, 'resumen' => $resumen, 'datos' => [], 'id' => $id];
         }
         return ['fila' => $num, 'estado' => ResultadoImportacion::ACTUALIZA, 'errores' => [], 'notas' => $notas, 'nro' => $nro,
             'resumen' => $resumen, 'datos' => $datos, 'id' => $id];
