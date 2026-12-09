@@ -8,6 +8,10 @@ defined('APP_ENTRY') || exit;
         <h1 class="page-title">Oportunidades</h1>
         <p class="page-subtitle"><?= $e($countTotal) ?> registros encontrados</p>
     </div>
+    <?php if ($can('datos.importar') && $can('oportunidades.crear')): ?>
+    <a class="btn-ghost" href="<?= $e($url('/importar/oportunidades')) ?>" title="Crear muchas oportunidades desde una hoja de Excel o CSV">
+        <i class="bi bi-file-earmark-arrow-up"></i> Importar desde Excel</a>
+    <?php endif; ?>
 </div>
 
 <?php if ($procesos === [] || $statuses === []): ?>
@@ -284,12 +288,12 @@ defined('APP_ENTRY') || exit;
                             <input type="text" class="form-ctrl" name="nro_oferta" required placeholder="Ej: 1/EV25/350">
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label-crm">Fecha de Emisión</label>
-                            <input type="date" class="form-ctrl" name="fecha_emision" value="<?= $e(date('Y-m-d')) ?>">
+                            <label class="form-label-crm">Fecha de Emisión *</label>
+                            <input type="date" class="form-ctrl" name="fecha_emision" required value="<?= $e(date('Y-m-d')) ?>">
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label-crm">Fecha de Vencimiento</label>
-                            <input type="date" class="form-ctrl" name="fecha_vencimiento">
+                            <label class="form-label-crm">Fecha de Vencimiento *</label>
+                            <input type="date" class="form-ctrl" name="fecha_vencimiento" required>
                         </div>
                         <div class="col-md-4">
                             <label class="form-label-crm">Departamento</label>
@@ -301,8 +305,8 @@ defined('APP_ENTRY') || exit;
                             </select>
                         </div>
                         <div class="col-md-8">
-                            <label class="form-label-crm">Referencia / Descripción</label>
-                            <input type="text" class="form-ctrl" name="referencia" placeholder="Descripción del producto o proyecto">
+                            <label class="form-label-crm">Referencia / Descripción *</label>
+                            <input type="text" class="form-ctrl" name="referencia" required placeholder="Descripción del producto o proyecto">
                         </div>
 
                         <div class="col-12"><div class="form-section">Cliente & Equipo</div></div>
@@ -325,8 +329,8 @@ defined('APP_ENTRY') || exit;
                             </select>
                         </div>
                         <div class="col-md-3">
-                            <label class="form-label-crm">Comercial</label>
-                            <select class="form-ctrl" name="comercial_id">
+                            <label class="form-label-crm">Comercial *</label>
+                            <select class="form-ctrl" name="comercial_id" required>
                                 <option value="">Seleccionar…</option>
                                 <?php foreach ($comerciales as $v): ?>
                                 <option value="<?= $e($v['id']) ?>"><?= $e($v['nombre']) ?></option>

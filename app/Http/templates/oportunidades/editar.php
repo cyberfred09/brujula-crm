@@ -36,13 +36,13 @@ defined('APP_ENTRY') || exit;
                            value="<?= $e($o['nro_oferta']) ?>" required>
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label-crm">Fecha de Emisión</label>
-                    <input type="date" class="form-ctrl" name="fecha_emision"
+                    <label class="form-label-crm">Fecha de Emisión *</label>
+                    <input type="date" class="form-ctrl" name="fecha_emision" required
                            value="<?= $e($o['fecha_emision']) ?>">
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label-crm">Fecha de Vencimiento</label>
-                    <input type="date" class="form-ctrl" name="fecha_vencimiento"
+                    <label class="form-label-crm">Fecha de Vencimiento *</label>
+                    <input type="date" class="form-ctrl" name="fecha_vencimiento" required
                            value="<?= $e($o['fecha_vencimiento']) ?>">
                 </div>
                 <div class="col-md-4">
@@ -57,8 +57,8 @@ defined('APP_ENTRY') || exit;
                     </select>
                 </div>
                 <div class="col-md-8">
-                    <label class="form-label-crm">Referencia / Descripción</label>
-                    <input type="text" class="form-ctrl" name="referencia"
+                    <label class="form-label-crm">Referencia / Descripción *</label>
+                    <input type="text" class="form-ctrl" name="referencia" required
                            value="<?= $e($o['referencia'] ?? '') ?>"
                            placeholder="Descripción del producto o proyecto">
                 </div>
@@ -92,8 +92,8 @@ defined('APP_ENTRY') || exit;
                     </select>
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label-crm">Comercial</label>
-                    <select class="form-ctrl" name="comercial_id">
+                    <label class="form-label-crm">Comercial *</label>
+                    <select class="form-ctrl" name="comercial_id" required>
                         <option value="">Seleccionar…</option>
                         <?php foreach ($comerciales as $v): ?>
                         <option value="<?= $e($v['id']) ?>" <?= $e($o['comercial_id']==$v['id']?'selected':'') ?>>

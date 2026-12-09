@@ -35,8 +35,10 @@ final class XlsxWriter
     /**
      * @param list<array{titulo: string, tipo?: string, ancho?: int}> $columnas
      * @param iterable<list<mixed>> $filas valores en el orden de las columnas (null = celda vacía)
+     * @param array<int, string> $listas índice de columna (base 0) => rango con los valores sugeridos
+     *     (p. ej. "'Valores válidos'!\$A\$2:\$A\$9"): desplegable en las filas 2…$filasLista, sin impedir otros valores
      */
-    public function hoja(string $nombre, array $columnas, iterable $filas): void
+    public function hoja(string $nombre, array $columnas, iterable $filas, array $listas = [], int $filasLista = 1000): void
     {
         $nombre = self::nombreHoja($nombre, count($this->hojas) + 1);
         $ncol = count($columnas);
@@ -71,6 +73,7 @@ final class XlsxWriter
             . ($cols !== '' ? '<cols>' . $cols . '</cols>' : '')
             . '<sheetData>' . $xml . '</sheetData>'
             . ($ncol > 0 ? '<autoFilter ref="A1:' . $ultima . $r . '"/>' : '')
+            . self::validaciones($listas, max($filasLista, $r))
             . '<pageMargins left="0.5" right="0.5" top="0.75" bottom="0.75" header="0.3" footer="0.3"/>'
             . '<pageSetup paperSize="9" orientation="landscape"/>'
             . '</worksheet>'];
@@ -141,6 +144,21 @@ final class XlsxWriter
             $zip->add('xl/worksheets/sheet' . ($i + 1) . '.xml', $h['xml']);
         }
         return $zip->bytes();
+    }
+
+    /** @param array<int, string> $listas */
+    private static function validaciones(array $listas, int $hasta): string
+    {
+        if ($listas === []) {
+            return '';
+        }
+        $xml = '<dataValidations count="' . count($listas) . '">';
+        foreach ($listas as $i => $rango) {
+            $col = self::columna($i + 1);
+            $xml .= '<dataValidation type="list" allowBlank="1" showInputMessage="0" showErrorMessage="0" sqref="' . $col . '2:' . $col . $hasta . '">'
+                . '<formula1>' . self::xml($rango) . '</formula1></dataValidation>';
+        }
+        return $xml . '</dataValidations>';
     }
 
     /** 1 → A, 27 → AA. */

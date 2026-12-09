@@ -44,8 +44,10 @@ final class MonedasHttpTest extends HttpTestCase
     public function testOportunidadesSoloEnMonedasActivas(): void
     {
         $this->withApp(function (): void {
+            $d = DatosDeEjemplo::crear($this->db);
             $this->actingAs('full-access');
-            $base = ['fecha_emision' => '2026-12-01', 'estado_proceso_id' => '1', 'status_oferta_id' => '1', 'monto_ofertado' => '100'];
+            $base = ['fecha_emision' => '2026-12-01', 'fecha_vencimiento' => '2026-12-31', 'referencia' => 'Prueba', 'cliente_id' => (string) $d['cliente'],
+                'comercial_id' => (string) $d['vendedor'], 'estado_proceso_id' => '1', 'status_oferta_id' => '1', 'monto_ofertado' => '100'];
 
             $this->assertSame(422, $this->post('/oportunidades', $base + ['nro_oferta' => 'M-1', 'moneda' => 'JPY'])->status(), 'JPY no está');
             $this->assertRedirectContains('ok=1', $this->post('/oportunidades', $base + ['nro_oferta' => 'M-2', 'moneda' => 'USD']));

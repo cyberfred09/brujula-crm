@@ -19,8 +19,19 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
   con los filtros actuales y el alcance del usuario; el coste solo con permiso. Fechas e importes como
   valores de Excel, cabecera fija con filtros y hoja «Información». Sin dependencias ni extensión zip
   (ADR 0016). Permiso `datos.exportar`; auditado (`datos.exportados`).
+- **Importar oportunidades desde Excel o CSV** (botón «Importar desde Excel» en Oportunidades):
+  plantilla .xlsx con desplegables y hoja de valores válidos, vista previa fila a fila (nuevas,
+  actualizan, omitidas, con errores) y **todo o nada**. Cliente, comercial y demás se buscan por nombre
+  sin tildes ni mayúsculas; un nº de oferta existente se omite o, si se elige, se actualiza sin borrar
+  lo que la hoja deja vacío. Las filas con error se descargan con el motivo. Sirve también un fichero
+  exportado. Permisos `datos.importar` y `oportunidades.crear`; historial y auditoría
+  (`oportunidades.importadas`). ADR 0017.
 
 ### Cambiado
+- El alta y la edición de oportunidades exigen nº de oferta, fechas de emisión y vencimiento
+  (vencimiento no anterior a la emisión), referencia, cliente y comercial: las mismas reglas que la
+  importación.
+- El instalador recomienda la extensión `xmlreader` (importar .xlsx; sin ella, CSV).
 - El menú superior cabe en pantallas medianas: por debajo de 1440 px muestra solo iconos (salvo la
   sección activa), con el nombre como tooltip.
 
