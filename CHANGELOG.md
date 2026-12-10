@@ -35,6 +35,11 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 - **NIF/CIF** opcional en clientes y proveedores: formulario, ficha, búsqueda y exportación. Se guarda
   sin espacios, puntos ni guiones, y no se admiten dos registros activos con el mismo.
 
+- **`php console user:password USUARIO|EMAIL`**: restablece la contraseña desde el servidor cuando
+  nadie puede entrar (p. ej. el administrador la olvidó). La pide sin eco, la recibe por tubería o
+  genera una con `--generar`; mismas reglas que la aplicación, cierra las sesiones del usuario,
+  levanta su bloqueo por intentos fallidos y queda auditado (`usuario.password_reset`).
+
 ### Cambiado
 - El alta y la edición de oportunidades exigen nº de oferta, fechas de emisión y vencimiento
   (vencimiento no anterior a la emisión), referencia, cliente y comercial: las mismas reglas que la

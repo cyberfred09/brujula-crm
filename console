@@ -7,6 +7,7 @@
  *   php console migrate:status                      Estado de cada migración
  *   php console audit:verify                        Verifica la cadena de hashes del log de auditoría
  *   php console cron:run [--todas]                  Ejecuta las tareas automáticas pendientes
+ *   php console user:password USUARIO [--generar]   Restablece la contraseña de un usuario
  *   php console help                                Todos los comandos
  */
 declare(strict_types=1);
@@ -28,6 +29,8 @@ use App\Core\Security\AuditTrail;
 use App\Domain\Crm\TipoCambioService;
 use App\Domain\Tareas\TareasProgramadas;
 use App\Domain\User\RbacSeeder;
+use App\Domain\User\RestablecerPassword;
+use App\Domain\User\UserException;
 
 $out = static fn (string $line = '') => fwrite(STDOUT, $line . PHP_EOL);
 $fail = static function (string $message): never {
@@ -187,6 +190,53 @@ try {
             }
             break;
 
+        case 'user:password':
+            $login = null;
+            foreach (array_slice($argv, 2) as $arg) {
+                if (!str_starts_with($arg, '--')) {
+                    $login = $arg;
+                    break;
+                }
+            }
+            if ($login === null || trim($login) === '') {
+                $fail('Uso: php console user:password USUARIO|EMAIL [--generar]');
+            }
+            $needsInstall();
+            if (isset($options['generar'])) {
+                $password = $confirmacion = RestablecerPassword::generar();
+            } elseif (stream_isatty(STDIN)) {
+                // Sin eco en la terminal: la contraseña no queda en pantalla ni en el historial.
+                $leer = static function (string $pregunta): string {
+                    fwrite(STDOUT, $pregunta);
+                    shell_exec('stty -echo 2>/dev/null');
+                    $linea = fgets(STDIN);
+                    shell_exec('stty echo 2>/dev/null');
+                    fwrite(STDOUT, PHP_EOL);
+                    return rtrim((string) $linea, "\r\n");
+                };
+                $password = $leer('Nueva contraseña (mínimo 12 caracteres): ');
+                $confirmacion = $leer('Repítela: ');
+            } else {
+                // Por tubería: una línea (o dos, la segunda como confirmación).
+                $password = rtrim((string) fgets(STDIN), "\r\n");
+                $segunda = fgets(STDIN);
+                $confirmacion = $segunda === false ? $password : rtrim($segunda, "\r\n");
+            }
+            try {
+                $r = $app->container()->get(RestablecerPassword::class)->ejecutar($login, $password, $confirmacion);
+            } catch (UserException $e) {
+                $fail(RestablecerPassword::mensaje($e));
+            }
+            $out("\e[32mContraseña de «{$r['username']}» cambiada.\e[0m Sus sesiones abiertas se han cerrado y queda en la auditoría.");
+            if (isset($options['generar'])) {
+                $out('Contraseña temporal: ' . $password);
+                $out('Cámbiala al entrar (Usuarios → tu usuario).');
+            }
+            if (!$r['activo']) {
+                $out("\e[33mAviso:\e[0m el usuario está desactivado; actívalo desde Usuarios para que pueda entrar.");
+            }
+            break;
+
         case 'audit:verify':
             $broken = (new AuditTrail($needsInstall()))->verify();
             $broken === null ? $out("\e[32mCadena de auditoría íntegra.\e[0m") : $fail("Cadena rota en audit_logs.id = {$broken}");
@@ -202,6 +252,7 @@ try {
             $out('  tipos:actualizar                  Tipos de cambio del día (también es automático)');
             $out('  cron:run [--todas]                Ejecuta las tareas automáticas pendientes');
             $out('  cron:status                       Estado de las tareas automáticas');
+            $out('  user:password USUARIO [--generar] Restablece la contraseña (la pide sin eco o genera una)');
             $out('  backup:crear [--salida=DIR]       Copia cifrada (frase en la variable CRM_BACKUP_CLAVE)');
             $out('  backup:verificar --fichero=F      Comprueba que la copia se descifra y está íntegra');
             $out('  backup:restaurar --fichero=F [--bd=NOMBRE] --confirmar   Restaura en una BD vacía');
