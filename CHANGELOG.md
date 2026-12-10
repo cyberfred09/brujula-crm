@@ -2,7 +2,7 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones SemVer.
 
-## [Sin publicar] — 2.0.0
+## [2.0.0] — 2026-12-10
 
 ### Añadido
 - **Informes A4** (menú «Informes», permiso `informes.ver`): por vendedor (comparativa y hoja individual
@@ -47,6 +47,15 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 - El instalador recomienda la extensión `xmlreader` (importar .xlsx; sin ella, CSV).
 - El menú superior cabe en pantallas medianas: por debajo de 1440 px muestra solo iconos (salvo la
   sección activa), con el nombre como tooltip.
+
+### Seguridad
+- Revisión de la v2 (`docs/seguridad/revision-v2.0.md`): sin hallazgos críticos, altos ni medios. El
+  lector `.xlsx` rechaza cualquier DTD en todo el documento, las hojas admiten como máximo 200 columnas y
+  una importación no puede aplicarse dos veces por un doble clic.
+
+### Corregido
+- Equipo: los apellidos (100) y el código de departamento (5) se validan con la longitud de la base de
+  datos; antes un valor más largo daba un error 500 en MySQL estricto.
 
 ### Actualizar desde 1.3
 - Migraciones `0003_permiso_informes` (`informes.ver` para Comercial y Jefe de ventas) y

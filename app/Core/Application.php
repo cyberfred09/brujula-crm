@@ -36,7 +36,7 @@ final class Application
     /** Nombre del producto: único sitio donde se define (plantillas, Wizard, consola). */
     public const NAME = 'Brújula CRM';
 
-    public const VERSION = '1.3.0';
+    public const VERSION = '2.0.0';
 
     /** Última migración que necesita esta versión del código (el Wizard y `console migrate` no pasan de aquí). */
     public const SCHEMA_VERSION = '0005_nif';
