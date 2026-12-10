@@ -157,41 +157,7 @@ final class ImportadorOportunidades
      */
     private function cabecera(array $titulos, bool $verCostes, ResultadoImportacion $r): array
     {
-        $porClave = [];
-        foreach (Columnas::OPORTUNIDADES as $clave => [$titulo]) {
-            foreach ([Texto::clave($titulo), Texto::clave(str_replace('_', ' ', $clave)), ...(self::ALIAS[$clave] ?? [])] as $alias) {
-                $porClave[$alias] ??= $clave;
-            }
-        }
-        $indice = [];
-        $ignoradas = [];
-        foreach ($titulos as $i => $t) {
-            $texto = Texto::texto($t);
-            if ($texto === null) {
-                continue;
-            }
-            $clave = $porClave[Texto::clave(rtrim($texto, ' *'))] ?? null;
-            if ($clave === null) {
-                $ignoradas[] = $texto;
-            } elseif (isset($indice[$clave])) {
-                $r->errores[] = 'La columna «' . Columnas::OPORTUNIDADES[$clave][0] . '» aparece dos veces.';
-            } else {
-                $indice[$clave] = $i;
-            }
-        }
-        $faltan = [];
-        foreach (Columnas::OPORTUNIDADES as $clave => [$titulo, , , $obligatoria]) {
-            if ($obligatoria && !isset($indice[$clave])) {
-                $faltan[] = '«' . $titulo . '»';
-            }
-        }
-        if ($faltan !== []) {
-            $r->errores[] = 'Faltan columnas obligatorias: ' . implode(', ', $faltan) . '. Usa la plantilla: la primera fila debe tener los títulos.';
-        }
-        if ($ignoradas !== []) {
-            $r->avisos[] = 'Se ignoran las columnas que no reconozco: ' . implode(', ', array_map(static fn (string $c): string => '«' . $c . '»', array_slice($ignoradas, 0, 10)))
-                . (count($ignoradas) > 10 ? '…' : '') . '.';
-        }
+        $indice = Cabecera::indice(Columnas::OPORTUNIDADES, self::ALIAS, $titulos, $r);
         if (!$verCostes && isset($indice['monto_coste'])) {
             unset($indice['monto_coste']);
             $r->avisos[] = 'Se ignora la columna «Coste»: tu rol no puede ver ni modificar costes.';

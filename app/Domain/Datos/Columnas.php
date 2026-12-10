@@ -52,6 +52,7 @@ final class Columnas
     /** @var array<string, array{0: string, 1: string, 2: int, 3: bool}> */
     public const CLIENTES = [
         'nombre' => ['Nombre', X::TEXTO, 32, true],
+        'nif' => ['NIF/CIF', X::TEXTO, 13, false],
         'direccion' => ['Dirección', X::TEXTO, 32, false],
         'ciudad' => ['Ciudad', X::TEXTO, 18, false],
         'provincia' => ['Provincia', X::TEXTO, 16, false],
@@ -67,6 +68,7 @@ final class Columnas
     /** @var array<string, array{0: string, 1: string, 2: int, 3: bool}> */
     public const PROVEEDORES = [
         'nombre' => ['Nombre', X::TEXTO, 32, true],
+        'nif' => ['NIF/CIF', X::TEXTO, 13, false],
         'pais' => ['País', X::TEXTO, 16, false],
         'direccion' => ['Dirección', X::TEXTO, 32, false],
         'email' => ['Email', X::TEXTO, 26, false],

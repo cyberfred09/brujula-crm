@@ -39,7 +39,7 @@ final class Application
     public const VERSION = '1.3.0';
 
     /** Última migración que necesita esta versión del código (el Wizard y `console migrate` no pasan de aquí). */
-    public const SCHEMA_VERSION = '0004_permisos_excel';
+    public const SCHEMA_VERSION = '0005_nif';
 
     /** @var list<class-string<Http\MiddlewareInterface>> */
     private const GLOBAL_MIDDLEWARE = [

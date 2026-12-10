@@ -4,6 +4,9 @@ defined('APP_ENTRY') || exit;
 use App\Domain\Datos\ResultadoImportacion as R;
 
 /**
+ * @var string $entidad
+ * @var array<string, mixed> $cfg
+ * @var array<string, string> $resumen columna => título
  * @var string $token
  * @var string $fichero
  * @var string $modo
@@ -13,7 +16,7 @@ use App\Domain\Datos\ResultadoImportacion as R;
  * @var bool $puedeActualizar
  */
 $etiquetas = [R::NUEVA => ['Nueva', 'ok'], R::ACTUALIZA => ['Actualiza', 'info'], R::OMITIDA => ['Omitida', 'dim'], R::ERROR => ['Error', 'err']];
-$base = '/importar/oportunidades/' . $token;
+$base = '/importar/' . $entidad . '/' . $token;
 $conErrores = $r->cuenta(R::ERROR);
 ?>
 <div class="page-header">
@@ -21,7 +24,7 @@ $conErrores = $r->cuenta(R::ERROR);
         <h1 class="page-title">Revisar importación</h1>
         <p class="page-subtitle"><i class="bi bi-file-earmark-spreadsheet"></i> <?= $e($fichero) ?> · nada se ha guardado todavía</p>
     </div>
-    <a class="btn-ghost" href="<?= $e($url('/importar/oportunidades')) ?>"><i class="bi bi-arrow-left"></i> Subir otro fichero</a>
+    <a class="btn-ghost" href="<?= $e($url('/importar/' . $entidad)) ?>"><i class="bi bi-arrow-left"></i> Subir otro fichero</a>
 </div>
 
 <?php foreach ($r->errores as $err): ?>
@@ -49,7 +52,7 @@ $conErrores = $r->cuenta(R::ERROR);
         <?= $csrfField ?>
         <input type="hidden" name="modo" value="<?= $e($modo) ?>">
         <button type="submit" class="btn-primary-crm"><i class="bi bi-cloud-arrow-up"></i>
-            Importar <?= $e($r->cuenta(R::NUEVA) + $r->cuenta(R::ACTUALIZA)) ?> oportunidades</button>
+            Importar <?= $e($r->cuenta(R::NUEVA) + $r->cuenta(R::ACTUALIZA)) ?> <?= $e(mb_strtolower($cfg['titulo'])) ?></button>
     </form>
     <?php else: ?>
     <p>No hay nada que importar: todas las filas ya existen.</p>
@@ -62,16 +65,14 @@ $conErrores = $r->cuenta(R::ERROR);
 
 <div class="table-card">
     <table class="crm-table imp-tabla">
-        <thead><tr><th>Fila</th><th>Resultado</th><th>Nº oferta</th><th>Cliente</th><th>Comercial</th><th>Referencia</th><th>Detalle</th></tr></thead>
+        <thead><tr><th>Fila</th><th>Resultado</th><th><?= $e($cfg['identificador']) ?></th><?php foreach ($resumen as $t): ?><th><?= $e($t) ?></th><?php endforeach; ?><th>Detalle</th></tr></thead>
         <tbody>
         <?php foreach ($filas as $f): [$txt, $cls] = $etiquetas[$f['estado']]; ?>
             <tr class="imp-<?= $e($cls) ?>">
                 <td><?= $e($f['fila']) ?></td>
                 <td><span class="imp-badge imp-badge-<?= $e($cls) ?>"><?= $e($txt) ?></span></td>
                 <td><?= $e($f['nro'] ?? '—') ?></td>
-                <td><?= $e($f['resumen']['cliente'] ?? '—') ?></td>
-                <td><?= $e($f['resumen']['comercial'] ?? '—') ?></td>
-                <td class="imp-ref"><?= $e($f['resumen']['referencia'] ?? '—') ?></td>
+                <?php foreach (array_keys($resumen) as $k): ?><td class="imp-ref"><?= $e($f['resumen'][$k] ?? '—') ?></td><?php endforeach; ?>
                 <td>
                     <?php foreach ($f['errores'] as $m): ?><div class="imp-e"><?= $e($m) ?></div><?php endforeach; ?>
                     <?php foreach ($f['notas'] as $m): ?><div class="imp-n"><?= $e($m) ?></div><?php endforeach; ?>
