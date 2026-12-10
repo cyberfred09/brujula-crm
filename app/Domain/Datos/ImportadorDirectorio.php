@@ -244,6 +244,8 @@ final class ImportadorDirectorio
         if ($cambios === []) {
             return ['estado' => ResultadoImportacion::OMITIDA, 'notas' => ['Ya está igual: sin cambios.']] + $base;
         }
+        $porCampo = array_flip(self::REFERENCIAS);
+        array_unshift($notas, 'Cambia: ' . implode(', ', array_map(static fn (string $c): string => mb_strtolower($columnas[$porCampo[$c] ?? $c][0] ?? $c), array_keys($cambios))) . '.');
         return ['estado' => ResultadoImportacion::ACTUALIZA, 'notas' => $notas, 'datos' => $cambios] + $base;
     }
 

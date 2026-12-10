@@ -36,6 +36,19 @@ necesita ver qué va a pasar antes de que pase.
    y nunca se evalúan. CSV con separador, BOM y Windows-1252 detectados. `.xls` y `.ods` se rechazan
    con un mensaje que explica cómo guardarlos.
 
+## Ampliación: directorio (V2-e)
+
+El mismo flujo importa contactos, clientes, proveedores y equipo (`ImportadorDirectorio`):
+
+- Un registro existente se reconoce por **NIF/CIF** (clientes y proveedores; si la empresa guardada no
+  tiene NIF y coincide el nombre, es la misma y recibe el NIF) o por **email** (contactos y equipo); sin
+  ese dato, por nombre (y apellidos). Varias coincidencias = error que pide el NIF o el email.
+- País (nombre o código ISO), departamento (código o nombre) y contacto principal (email o nombre)
+  deben existir. Por eso `/importar` indica el orden: contactos → clientes y proveedores → equipo →
+  oportunidades. El contacto principal queda marcado como de cliente o de proveedor.
+- Un nombre que solo cambia de mayúsculas o tildes no se reescribe. La vista previa dice qué cambia.
+- Permisos: `datos.importar` y el `*.gestionar` de la entidad (alta y actualización).
+
 ## Consecuencias
 
 - El usuario puede repetir la misma hoja sin miedo: lo que ya existe no se duplica.

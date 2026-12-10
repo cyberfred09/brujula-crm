@@ -294,6 +294,15 @@ final class ImportadorOportunidades
             return ['fila' => $num, 'estado' => ResultadoImportacion::OMITIDA, 'errores' => [], 'notas' => ['Ya está igual: sin cambios.'],
                 'nro' => $nro, 'resumen' => $resumen, 'datos' => [], 'id' => $id];
         }
+        $columna = ['cliente_id' => 'cliente', 'comercial_id' => 'comercial', 'quien_oferta_id' => 'quien_oferta', 'proveedor_id' => 'proveedor',
+            'departamento_id' => 'departamento', 'estado_proceso_id' => 'etapa', 'status_oferta_id' => 'estado'];
+        $cambian = [];
+        foreach (array_keys($datos) as $c) {
+            if (!in_array($c, ['anio', 'tasa_fecha'], true)) {
+                $cambian[] = mb_strtolower(Columnas::OPORTUNIDADES[$columna[$c] ?? $c][0] ?? $c);
+            }
+        }
+        array_unshift($notas, 'Cambia: ' . implode(', ', $cambian) . '.');
         return ['fila' => $num, 'estado' => ResultadoImportacion::ACTUALIZA, 'errores' => [], 'notas' => $notas, 'nro' => $nro,
             'resumen' => $resumen, 'datos' => $datos, 'id' => $id];
     }
