@@ -19,6 +19,8 @@ final class XlsxReader
 {
     private const NS_REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
     /** Formatos de número integrados de Excel que son fechas u horas. */
+    /** Ninguna importación usa más de ~25 columnas: más es un error o un abuso (memoria). */
+    public const MAX_COLUMNAS = 200;
     private const FORMATOS_FECHA = [14, 15, 16, 17, 18, 19, 20, 21, 22, 27, 30, 36, 45, 46, 47, 50, 57];
 
     /**
@@ -169,6 +171,9 @@ final class XlsxReader
                         }
                         $ref = (string) $r->getAttribute('r');
                         $col = $ref !== '' ? self::indiceColumna($ref) : count($fila);
+                        if ($col >= self::MAX_COLUMNAS) {
+                            throw new SpreadsheetException('La hoja tiene más de ' . self::MAX_COLUMNAS . ' columnas: deja solo las de la plantilla.');
+                        }
                         $celda = ['col' => $col, 't' => (string) ($r->getAttribute('t') ?? 'n'), 's' => (int) $r->getAttribute('s'), 'v' => null];
                         if ($r->isEmptyElement) {
                             $celda = null;
@@ -281,7 +286,8 @@ final class XlsxReader
 
     private static function xml(string $xml): XMLReader
     {
-        if (stripos(substr($xml, 0, 2048), '<!DOCTYPE') !== false) {
+        // En todo el documento: un comentario o espacios delante no lo esconden (DTD = XXE o «billion laughs»).
+        if (stripos($xml, '<!DOCTYPE') !== false || stripos($xml, '<!ENTITY') !== false) {
             throw new SpreadsheetException('El fichero contiene XML no permitido.');
         }
         $r = new XMLReader();

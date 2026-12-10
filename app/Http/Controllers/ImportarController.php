@@ -262,9 +262,17 @@ final class ImportarController extends CrmController
         if (!$r->importable()) {
             return $this->vistaPrevia($request, $entidad, $token, $pendiente, $modo, $r, 422);
         }
-        $hecho = $entidad === 'oportunidades'
-            ? $this->oportunidades->aplicar($r, $this->usuario($request), $pendiente['fichero'])
-            : $this->directorio->aplicar($entidad, $r);
+        if (!$this->pendientes->reclamar($token)) {
+            throw new HttpException(409, 'Esta importación ya se está guardando o ya se guardó.');
+        }
+        try {
+            $hecho = $entidad === 'oportunidades'
+                ? $this->oportunidades->aplicar($r, $this->usuario($request), $pendiente['fichero'])
+                : $this->directorio->aplicar($entidad, $r);
+        } catch (\Throwable $e) {
+            $this->pendientes->liberar($token);
+            throw $e;
+        }
         $this->pendientes->borrar($token);
         [$accion, $tipo] = self::ENTIDADES[$entidad]['audit'];
         $this->audit($request, $accion, $tipo, 'importacion', [
