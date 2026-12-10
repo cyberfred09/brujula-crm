@@ -139,6 +139,13 @@ abstract class DirectorioRepository
         });
     }
 
+    /** Otra entidad activa con el mismo NIF (normalizado). */
+    public function idPorNif(string $nif, ?int $excepto = null): ?int
+    {
+        $id = $this->db->scalar('SELECT id FROM ' . static::TABLE . ' WHERE nif = ? AND activo = 1 AND id <> ? LIMIT 1', [$nif, $excepto ?? 0]);
+        return $id === null || $id === false ? null : (int) $id;
+    }
+
     public function tieneOportunidades(int $id): bool
     {
         return (int) $this->db->scalar('SELECT COUNT(*) FROM oportunidades WHERE ' . static::FK . ' = ?', [$id]) > 0;

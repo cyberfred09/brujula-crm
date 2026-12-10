@@ -4,6 +4,10 @@ defined('APP_ENTRY') || exit;
 ?>
 <div class="page-header">
     <div><h1 class="page-title">Clientes</h1><p class="page-subtitle"><?= $e(count($clientes)) ?> clientes</p></div>
+    <?php if ($can('datos.importar') && $can('clientes.gestionar')): ?>
+    <a class="btn-ghost" href="<?= $e($url('/importar/clientes')) ?>" title="Crear o actualizar muchos registros desde una hoja de Excel o CSV">
+        <i class="bi bi-file-earmark-arrow-up"></i> Importar desde Excel</a>
+    <?php endif; ?>
 </div>
 <?php if($ok): ?>
 <div class="msg msg-ok">
@@ -15,7 +19,7 @@ defined('APP_ENTRY') || exit;
     <form method="GET"><div class="filter-row">
         <div class="filter-group filter-search">
             <label><i class="bi bi-search"></i> Buscar</label>
-            <input class="filter-input" type="text" name="buscar" placeholder="Nombre, ciudad, email…" value="<?= $e($f_buscar) ?>">
+            <input class="filter-input" type="text" name="buscar" placeholder="Nombre, NIF, ciudad, email…" value="<?= $e($f_buscar) ?>">
         </div>
         <div class="filter-group">
             <label><i class="bi bi-globe"></i> País</label>
@@ -98,6 +102,7 @@ defined('APP_ENTRY') || exit;
                 <a href="#" class="btn-row" title="Editar" data-action="edit" data-args="<?= $e(json_encode([[
                     'id'            => $cl['id'],
                     'nombre'        => $cl['nombre'],
+                    'nif'     => $cl['nif'],
                     'pais_id'       => $cl['pais_id'],
                     'direccion'     => $cl['direccion'],
                     'ciudad'        => $cl['ciudad'],
@@ -143,6 +148,7 @@ defined('APP_ENTRY') || exit;
         <div class="ficha-body">
             <div class="ficha-section">Información de contacto</div>
             <div class="ficha-grid">
+                <?php if(!empty($cl['nif'])): ?><div class="ficha-field"><label>NIF/CIF</label><span><?= $e($cl['nif']) ?></span></div><?php endif; ?>
                 <div class="ficha-field"><label>Email</label><?php if($cl['email']): ?><a href="mailto:<?= $e($cl['email']) ?>"><?= $e($cl['email']) ?></a><?php else: ?><span style="color:var(--text-muted)">—</span><?php endif; ?></div>
                 <div class="ficha-field"><label>Teléfono</label><?php if($cl['telefono']): ?><a href="tel:<?= $e($cl['telefono']) ?>"><?= $e($cl['telefono']) ?></a><?php else: ?><span style="color:var(--text-muted)">—</span><?php endif; ?></div>
                 <?php if($cl['direccion']): ?>
@@ -229,7 +235,8 @@ defined('APP_ENTRY') || exit;
                 <div class="modal-body">
                     <div class="row g-3">
                         <div class="col-12"><div class="form-section">Datos del Cliente</div></div>
-                        <div class="col-md-8"><label class="form-label-crm">Nombre *</label><input type="text" class="form-ctrl" name="nombre" id="cli_nombre" required></div>
+                        <div class="col-md-5"><label class="form-label-crm">Nombre *</label><input type="text" class="form-ctrl" name="nombre" id="cli_nombre" required maxlength="255"></div>
+                        <div class="col-md-3"><label class="form-label-crm">NIF/CIF</label><input type="text" class="form-ctrl" name="nif" id="cli_nif" maxlength="40" autocomplete="off"></div>
                         <div class="col-md-4">
                             <label class="form-label-crm">País</label>
                             <select class="form-ctrl" name="pais_id" id="cli_pais">

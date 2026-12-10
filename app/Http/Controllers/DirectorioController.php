@@ -9,6 +9,7 @@ use App\Core\Http\Response;
 use App\Core\Security\AuditTrail;
 use App\Core\Security\Rbac;
 use App\Domain\Crm\DirectorioRepository;
+use App\Domain\Crm\Nif;
 use App\Domain\Crm\PaisRepository;
 use App\Http\CrmView;
 
@@ -65,6 +66,7 @@ abstract class DirectorioController extends CrmController
         foreach ($this->repo::CAMPOS as $campo) {
             $data[$campo] = match ($campo) {
                 'pais_id' => self::intOrNull($request, 'pais_id'),
+                'nif' => Nif::normalizar(self::text($request, 'nif', 40)),
                 'email' => self::emailOrNull($request, 'email'),
                 'codigo_postal' => self::text($request, $campo, 15),
                 'telefono' => self::text($request, $campo, 50),
@@ -74,6 +76,12 @@ abstract class DirectorioController extends CrmController
         }
         if ($data['nombre'] === null) {
             throw new HttpException(422, 'El nombre es obligatorio.');
+        }
+        if ($data['nif'] !== null && !Nif::valido($data['nif'])) {
+            throw new HttpException(422, 'El NIF/CIF solo puede tener letras y números (máximo 20).');
+        }
+        if ($data['nif'] !== null && $this->repo->idPorNif($data['nif'], $id) !== null) {
+            throw new HttpException(422, 'Ya existe otro registro con el NIF/CIF ' . $data['nif'] . '.');
         }
         $ids = $request->input('contactos_ids', []);
         $contactos = is_array($ids) ? array_values(array_map('intval', array_filter($ids, 'is_scalar'))) : [];

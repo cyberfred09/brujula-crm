@@ -26,6 +26,14 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
   lo que la hoja deja vacío. Las filas con error se descargan con el motivo. Sirve también un fichero
   exportado. Permisos `datos.importar` y `oportunidades.crear`; historial y auditoría
   (`oportunidades.importadas`). ADR 0017.
+- **Importar contactos, clientes, proveedores y equipo** desde Excel o CSV, con el mismo flujo
+  (plantilla, vista previa, todo o nada, informe de errores). Página «Importar desde Excel»
+  (`/importar`) con el orden recomendado y botón en cada lista. Clientes y proveedores se reconocen por
+  NIF/CIF (o por nombre), contactos y comerciales por email (o por nombre); país, departamento y
+  contacto principal deben existir. Auditado (`contactos.importados`, `clientes.importados`,
+  `proveedores.importados`, `vendedores.importados`).
+- **NIF/CIF** opcional en clientes y proveedores: formulario, ficha, búsqueda y exportación. Se guarda
+  sin espacios, puntos ni guiones, y no se admiten dos registros activos con el mismo.
 
 ### Cambiado
 - El alta y la edición de oportunidades exigen nº de oferta, fechas de emisión y vencimiento
@@ -38,7 +46,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 ### Actualizar desde 1.3
 - Migraciones `0003_permiso_informes` (`informes.ver` para Comercial y Jefe de ventas) y
   `0004_permisos_excel` (`datos.exportar` para Lectura, Comercial y Jefe de ventas; `datos.importar`
-  para Comercial y Jefe de ventas). Se aplican con el botón «Actualizar la base de datos».
+  para Comercial y Jefe de ventas) y `0005_nif` (columna NIF/CIF en clientes y proveedores; los
+  existentes quedan sin NIF). Se aplican con el botón «Actualizar la base de datos».
 
 ## [1.3.0] — 2026-12-08
 

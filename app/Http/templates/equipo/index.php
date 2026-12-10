@@ -4,6 +4,10 @@ defined('APP_ENTRY') || exit;
 ?>
 <div class="page-header">
     <div><h1 class="page-title">Equipo</h1><p class="page-subtitle"><?= $e(count($vendedores)) ?> miembros</p></div>
+    <?php if ($can('datos.importar') && $can('equipo.gestionar')): ?>
+    <a class="btn-ghost" href="<?= $e($url('/importar/equipo')) ?>" title="Crear o actualizar muchos registros desde una hoja de Excel o CSV">
+        <i class="bi bi-file-earmark-arrow-up"></i> Importar desde Excel</a>
+    <?php endif; ?>
 </div>
 <?php if($ok): ?>
 <div style="margin:0 24px 12px;padding:10px 16px;background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.3);border-radius:8px;font-size:13px;color:#22c55e;">
