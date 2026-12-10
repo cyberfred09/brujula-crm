@@ -51,9 +51,9 @@ final class VendedorController extends CrmController
         $id = self::intOrNull($request, 'id');
         $data = [
             'nombre' => self::text($request, 'nombre', 100),
-            'apellidos' => self::text($request, 'apellidos', 150),
+            'apellidos' => self::text($request, 'apellidos', 100),
             'email' => self::emailOrNull($request, 'email'),
-            'departamento_id' => self::text($request, 'departamento_id', 20),
+            'departamento_id' => self::text($request, 'departamento_id', 5),
             'pais_id' => self::intOrNull($request, 'pais_id'),
         ];
         if ($data['nombre'] === null) {

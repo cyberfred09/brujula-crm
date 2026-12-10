@@ -142,8 +142,8 @@ defined('APP_ENTRY') || exit;
         <form method="POST" action="<?= $e($url('/equipo/guardar')) ?>"><?= $csrfField ?>
             <input type="hidden" name="id" id="vd_id">
             <div class="modal-body"><div class="row g-3">
-                <div class="col-md-6"><label class="form-label-crm">Nombre *</label><input type="text" class="form-ctrl" name="nombre" id="vd_nombre" required></div>
-                <div class="col-md-6"><label class="form-label-crm">Apellidos</label><input type="text" class="form-ctrl" name="apellidos" id="vd_apellidos"></div>
+                <div class="col-md-6"><label class="form-label-crm">Nombre *</label><input type="text" class="form-ctrl" name="nombre" id="vd_nombre" required maxlength="100"></div>
+                <div class="col-md-6"><label class="form-label-crm">Apellidos</label><input type="text" class="form-ctrl" name="apellidos" id="vd_apellidos" maxlength="100"></div>
                 <div class="col-12"><label class="form-label-crm">Email</label><input type="email" class="form-ctrl" name="email" id="vd_email"></div>
                 <div class="col-md-6">
                     <label class="form-label-crm">Departamento</label>
