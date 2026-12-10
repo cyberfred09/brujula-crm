@@ -4,6 +4,10 @@ defined('APP_ENTRY') || exit;
 ?>
 <div class="page-header">
     <div><h1 class="page-title">Proveedores</h1><p class="page-subtitle"><?= $e(count($proveedores)) ?> proveedores</p></div>
+    <?php if ($can('datos.importar') && $can('proveedores.gestionar')): ?>
+    <a class="btn-ghost" href="<?= $e($url('/importar/proveedores')) ?>" title="Crear o actualizar muchos registros desde una hoja de Excel o CSV">
+        <i class="bi bi-file-earmark-arrow-up"></i> Importar desde Excel</a>
+    <?php endif; ?>
 </div>
 <?php if($ok): ?>
 <div class="msg msg-ok">
@@ -15,7 +19,7 @@ defined('APP_ENTRY') || exit;
     <form method="GET"><div class="filter-row">
         <div class="filter-group filter-search">
             <label><i class="bi bi-search"></i> Buscar</label>
-            <input class="filter-input" type="text" name="buscar" placeholder="Nombre, email…" value="<?= $e($f_buscar) ?>">
+            <input class="filter-input" type="text" name="buscar" placeholder="Nombre, NIF, email…" value="<?= $e($f_buscar) ?>">
         </div>
         <div class="filter-group">
             <label><i class="bi bi-globe"></i> País</label>
@@ -26,6 +30,11 @@ defined('APP_ENTRY') || exit;
         </div>
         <button type="submit" class="btn-filter"><i class="bi bi-funnel"></i> Filtrar</button>
         <a href="<?= $e($url('/proveedores')) ?>" class="btn-clear"><i class="bi bi-x-lg"></i></a>
+        <?php if ($can('datos.exportar')): ?>
+        <button type="submit" class="btn-export" formaction="<?= $e($url('/exportar/proveedores')) ?>" title="Descarga la lista con los filtros actuales en un fichero .xlsx">
+            <i class="bi bi-file-earmark-excel"></i> Exportar a Excel
+        </button>
+        <?php endif; ?>
     </div></form>
 </div>
 
@@ -88,6 +97,7 @@ defined('APP_ENTRY') || exit;
                 <a href="#" class="btn-row" title="Editar" data-action="edit" data-args="<?= $e(json_encode([[
                     'id'          => $pv['id'],
                     'nombre'      => $pv['nombre'],
+                    'nif'   => $pv['nif'],
                     'pais_id'     => $pv['pais_id'],
                     'direccion'   => $pv['direccion'],
                     'email'       => $pv['email'],
@@ -128,6 +138,7 @@ defined('APP_ENTRY') || exit;
         <div class="ficha-body">
             <div class="ficha-section">Información de contacto</div>
             <div class="ficha-grid">
+                <?php if(!empty($pv['nif'])): ?><div class="ficha-field"><label>NIF/CIF</label><span><?= $e($pv['nif']) ?></span></div><?php endif; ?>
                 <div class="ficha-field"><label>Email</label><?php if($pv['email']): ?><a href="mailto:<?= $e($pv['email']) ?>"><?= $e($pv['email']) ?></a><?php else: ?><span style="color:var(--text-muted)">—</span><?php endif; ?></div>
                 <div class="ficha-field"><label>Teléfono</label><?php if($pv['telefono']): ?><a href="tel:<?= $e($pv['telefono']) ?>"><?= $e($pv['telefono']) ?></a><?php else: ?><span style="color:var(--text-muted)">—</span><?php endif; ?></div>
                 <?php if($pv['direccion']): ?>
@@ -210,7 +221,8 @@ defined('APP_ENTRY') || exit;
                 <div class="modal-body">
                     <div class="row g-3">
                         <div class="col-12"><div class="form-section">Datos del Proveedor</div></div>
-                        <div class="col-md-8"><label class="form-label-crm">Nombre *</label><input type="text" class="form-ctrl" name="nombre" id="pv_nombre" required></div>
+                        <div class="col-md-5"><label class="form-label-crm">Nombre *</label><input type="text" class="form-ctrl" name="nombre" id="pv_nombre" required maxlength="255"></div>
+                        <div class="col-md-3"><label class="form-label-crm">NIF/CIF</label><input type="text" class="form-ctrl" name="nif" id="pv_nif" maxlength="40" autocomplete="off"></div>
                         <div class="col-md-4">
                             <label class="form-label-crm">País</label>
                             <select class="form-ctrl" name="pais_id" id="pv_pais">

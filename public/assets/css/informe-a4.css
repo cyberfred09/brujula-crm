@@ -1,0 +1,81 @@
+/* Informes A4 (v2): una hoja por informe, lista para imprimir o guardar como PDF. */
+@page { size: A4 portrait; margin: 12mm; }
+
+:root { --tinta: #111827; --gris: #6b7280; --linea: #d1d5db; --suave: #f3f4f6; --azul: #2563eb; --rojo: #b91c1c; --verde: #15803d; }
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { margin: 0; background: #e5e7eb; color: var(--tinta); font: 9.5pt/1.35 'Noto Sans', system-ui, sans-serif; }
+
+/* Barra solo en pantalla */
+.barra-pantalla { position: sticky; top: 0; z-index: 2; display: flex; gap: 16px; align-items: center; justify-content: space-between;
+  padding: 10px 20px; background: #0f172a; color: #cbd5e1; font-size: 13px; }
+.btn-barra { color: #fff; text-decoration: none; background: transparent; border: 1px solid #475569; border-radius: 8px; padding: 6px 12px; font: inherit; cursor: pointer; }
+.btn-imprimir { background: var(--azul); border-color: var(--azul); font-weight: 600; }
+
+/* La hoja: 210 × 297 mm menos márgenes */
+.hoja { width: 210mm; min-height: 297mm; margin: 20px auto; padding: 12mm; background: #fff; box-shadow: 0 2px 16px rgba(0,0,0,.15);
+  display: flex; flex-direction: column; }
+.a4-horizontal .hoja { width: 297mm; min-height: 210mm; }
+
+.hoja-cabecera { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding-bottom: 8px; border-bottom: 2px solid var(--tinta); }
+.hoja-empresa { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.hoja-logo-empresa { max-height: 16mm; max-width: 55mm; object-fit: contain; }
+.hoja-empresa-nombre { font-weight: 700; font-size: 11pt; }
+.hoja-titulo { text-align: right; }
+.hoja-titulo h1 { margin: 0; font-size: 16pt; line-height: 1.15; }
+.hoja-periodo { color: var(--gris); }
+.hoja-filtros { color: var(--gris); font-size: 8.5pt; }
+
+.hoja-cuerpo { flex: 1; padding-top: 8px; }
+.hoja-cuerpo h2 { font-size: 10.5pt; margin: 10px 0 4px; padding-bottom: 2px; border-bottom: 1px solid var(--linea); }
+
+.hoja-pie { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; padding-top: 5px; border-top: 1px solid var(--linea); color: var(--gris); font-size: 7.5pt; }
+.hoja-pie-marca { display: flex; align-items: center; gap: 5px; }
+
+/* KPIs */
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(28mm, 1fr)); gap: 6px; margin: 4px 0 6px; }
+.kpi { border: 1px solid var(--linea); border-radius: 4px; padding: 5px 7px; background: var(--suave); }
+.kpi span { display: block; color: var(--gris); font-size: 7.5pt; text-transform: uppercase; letter-spacing: .02em; }
+.kpi strong { display: block; font-size: 12pt; }
+.kpi small { display: block; color: var(--gris); font-size: 7.5pt; }
+.kpi-destacado { border-color: var(--tinta); background: #fff; }
+.kpis-comparados { grid-template-columns: repeat(3, 1fr); }
+.sube { color: var(--verde); }
+.baja { color: var(--rojo); }
+
+/* Tablas */
+.tabla { width: 100%; border-collapse: collapse; font-size: 8.5pt; }
+.tabla th, .tabla td { padding: 2.5px 5px; border-bottom: 1px solid var(--linea); text-align: left; vertical-align: top; }
+.tabla thead th { background: var(--suave); font-weight: 600; border-bottom: 1px solid var(--tinta); }
+.tabla th.grupo { text-align: center; border-left: 1px solid var(--linea); }
+.tabla tfoot td { font-weight: 700; border-top: 1.5px solid var(--tinta); border-bottom: 0; }
+.tabla .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tabla .recorta { max-width: 55mm; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tabla .gris { color: var(--gris); }
+.fila-resto td { font-style: italic; color: var(--gris); }
+.negativo { color: var(--rojo); }
+tr { break-inside: avoid; }
+
+.dos-columnas { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.grafico { width: 100%; height: auto; display: block; }
+.g-eje { font-size: 9px; fill: var(--gris); }
+.g-et { font-size: 10px; fill: var(--tinta); }
+.g-val { font-size: 9.5px; fill: var(--tinta); }
+.g-linea { stroke: var(--linea); stroke-width: .6; }
+
+.aviso { margin: 6px 0; padding: 5px 8px; border: 1px solid #f59e0b; border-left-width: 4px; background: #fffbeb; font-size: 8.5pt; }
+.vacio { color: var(--gris); font-style: italic; margin: 6px 0; }
+.nota { color: var(--gris); font-size: 7.5pt; margin: 6px 0 0; }
+
+@media print {
+  body { background: #fff; }
+  .barra-pantalla { display: none; }
+  .hoja { width: auto; min-height: calc(297mm - 24mm); margin: 0; padding: 0; box-shadow: none; }
+  .a4-horizontal .hoja { width: auto; min-height: calc(210mm - 24mm); }
+}
+.lista-compacta { font-size: 8.5pt; margin: 4px 0; line-height: 1.5; }
+.gris { color: var(--gris); }
+.tabla-ficha th { width: 16%; background: var(--suave); font-weight: 600; color: var(--gris); }
+.tabla-ficha td { width: 34%; }
+.observacion { font-size: 9pt; margin: 4px 0; white-space: normal; }
+.sin-salto { white-space: nowrap; }

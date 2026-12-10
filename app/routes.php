@@ -20,6 +20,9 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ClienteController;
 use App\Http\Controllers\ContactoController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ExportarController;
+use App\Http\Controllers\ImportarController;
+use App\Http\Controllers\InformeController;
 use App\Http\Controllers\DepartamentoController;
 use App\Http\Controllers\OportunidadController;
 use App\Http\Controllers\PaisController;
@@ -59,6 +62,7 @@ return static function (Router $router): void {
         $r->get('/oportunidades', [OportunidadController::class, 'index'], 'oportunidades')->can('oportunidades.ver');
         $r->post('/oportunidades', [OportunidadController::class, 'crear'])->can('oportunidades.crear');
         $r->get('/oportunidades/{id:\d+}', [OportunidadController::class, 'detalle'])->can('oportunidades.ver');
+        $r->get('/oportunidades/{id:\d+}/imprimir', [OportunidadController::class, 'imprimir'])->can('oportunidades.ver');
         $r->get('/oportunidades/{id:\d+}/editar', [OportunidadController::class, 'editar'])->can('oportunidades.editar');
         $r->post('/oportunidades/{id:\d+}', [OportunidadController::class, 'actualizar'])->can('oportunidades.editar');
         $r->post('/oportunidades/{id:\d+}/eliminar', [OportunidadController::class, 'eliminar'])->can('oportunidades.eliminar');
@@ -92,6 +96,16 @@ return static function (Router $router): void {
         $r->post('/paises/{id:\d+}/eliminar', [PaisController::class, 'eliminar'])->can('catalogos.gestionar');
 
         $r->get('/dashboard', [DashboardController::class, 'index'], 'dashboard')->can('dashboard.ver');
+        $r->get('/informes', [InformeController::class, 'index'], 'informes')->can('informes.ver');
+        $r->get('/exportar/{entidad:[a-z]+}', [ExportarController::class, 'exportar'])->can('datos.exportar');
+        $r->get('/importar', [ImportarController::class, 'inicio'], 'importar')->can('datos.importar');
+        $r->get('/importar/{entidad:[a-z]+}', [ImportarController::class, 'index'])->can('datos.importar');
+        $r->get('/importar/{entidad:[a-z]+}/plantilla', [ImportarController::class, 'plantilla'])->can('datos.importar');
+        $r->post('/importar/{entidad:[a-z]+}', [ImportarController::class, 'subir'])->can('datos.importar');
+        $r->get('/importar/{entidad:[a-z]+}/{token:[a-f0-9]{32}}', [ImportarController::class, 'revisar'])->can('datos.importar');
+        $r->get('/importar/{entidad:[a-z]+}/{token:[a-f0-9]{32}}/errores', [ImportarController::class, 'errores'])->can('datos.importar');
+        $r->post('/importar/{entidad:[a-z]+}/{token:[a-f0-9]{32}}/confirmar', [ImportarController::class, 'confirmar'])->can('datos.importar');
+        $r->get('/informes/{tipo:[a-z]+}', [InformeController::class, 'ver'])->can('informes.ver');
 
         // Administración
         $r->get('/usuarios', [UsuarioController::class, 'index'], 'usuarios')->can('usuarios.gestionar');

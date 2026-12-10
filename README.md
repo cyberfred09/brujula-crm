@@ -56,6 +56,7 @@ No hace falta programar ningún cron: las tareas periódicas se ejecutan solas c
 | Aplicar migraciones (igual que el botón «Actualizar») | `php console migrate` · `php console migrate:status` |
 | Tareas programadas | `php console cron:status` · `php console cron:run [--todas]` |
 | Verificar la auditoría | `php console audit:verify` |
+| Restablecer una contraseña olvidada | `php console user:password USUARIO` (o `--generar`) |
 | Copias cifradas | `php console backup:crear` · `backup:verificar` · `backup:restaurar` ([guía](docs/operaciones/copias-de-seguridad.md)) |
 | Tests | `php tests/run.php [filtro]` |
 

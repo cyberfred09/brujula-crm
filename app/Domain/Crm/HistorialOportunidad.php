@@ -38,14 +38,14 @@ final class HistorialOportunidad
         return $this->db->selectOne("SELECT {$cols} FROM oportunidades WHERE id = ? FOR UPDATE", [$id]);
     }
 
-    public function creacion(int $id, string $usuario): void
+    public function creacion(int $id, string $usuario, ?string $nota = null): void
     {
         $op = $this->estado($id);
         if ($op === null) {
             return;
         }
         $this->insertar($op, 'CREACION', null, null, (string) $op['nro_oferta'],
-            'Oportunidad creada: ' . ($op['referencia'] ?? 'Sin referencia'), $usuario);
+            $nota ?? 'Oportunidad creada: ' . ($op['referencia'] ?? 'Sin referencia'), $usuario);
     }
 
     /** Registra un evento por cada campo que cambió entre $antes y el estado actual. @param array<string, mixed> $antes */

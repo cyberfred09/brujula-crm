@@ -4,6 +4,10 @@ defined('APP_ENTRY') || exit;
 ?>
 <div class="page-header">
     <div><h1 class="page-title">Equipo</h1><p class="page-subtitle"><?= $e(count($vendedores)) ?> miembros</p></div>
+    <?php if ($can('datos.importar') && $can('equipo.gestionar')): ?>
+    <a class="btn-ghost" href="<?= $e($url('/importar/equipo')) ?>" title="Crear o actualizar muchos registros desde una hoja de Excel o CSV">
+        <i class="bi bi-file-earmark-arrow-up"></i> Importar desde Excel</a>
+    <?php endif; ?>
 </div>
 <?php if($ok): ?>
 <div style="margin:0 24px 12px;padding:10px 16px;background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.3);border-radius:8px;font-size:13px;color:#22c55e;">
@@ -26,6 +30,11 @@ defined('APP_ENTRY') || exit;
         </div>
         <button type="submit" class="btn-filter"><i class="bi bi-funnel"></i> Filtrar</button>
         <a href="<?= $e($url('/equipo')) ?>" class="btn-clear"><i class="bi bi-x-lg"></i></a>
+        <?php if ($can('datos.exportar')): ?>
+        <button type="submit" class="btn-export" formaction="<?= $e($url('/exportar/equipo')) ?>" title="Descarga la lista con los filtros actuales en un fichero .xlsx">
+            <i class="bi bi-file-earmark-excel"></i> Exportar a Excel
+        </button>
+        <?php endif; ?>
     </div></form>
 </div>
 
@@ -133,8 +142,8 @@ defined('APP_ENTRY') || exit;
         <form method="POST" action="<?= $e($url('/equipo/guardar')) ?>"><?= $csrfField ?>
             <input type="hidden" name="id" id="vd_id">
             <div class="modal-body"><div class="row g-3">
-                <div class="col-md-6"><label class="form-label-crm">Nombre *</label><input type="text" class="form-ctrl" name="nombre" id="vd_nombre" required></div>
-                <div class="col-md-6"><label class="form-label-crm">Apellidos</label><input type="text" class="form-ctrl" name="apellidos" id="vd_apellidos"></div>
+                <div class="col-md-6"><label class="form-label-crm">Nombre *</label><input type="text" class="form-ctrl" name="nombre" id="vd_nombre" required maxlength="100"></div>
+                <div class="col-md-6"><label class="form-label-crm">Apellidos</label><input type="text" class="form-ctrl" name="apellidos" id="vd_apellidos" maxlength="100"></div>
                 <div class="col-12"><label class="form-label-crm">Email</label><input type="email" class="form-ctrl" name="email" id="vd_email"></div>
                 <div class="col-md-6">
                     <label class="form-label-crm">Departamento</label>

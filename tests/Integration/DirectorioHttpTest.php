@@ -54,4 +54,15 @@ final class DirectorioHttpTest extends HttpTestCase
             $this->assertSame(1, (int) $this->db->scalar("SELECT COUNT(*) FROM audit_logs WHERE action = 'cliente.deactivated'"));
         });
     }
+
+    public function testEquipoRespetaLasLongitudesDeLaBaseDeDatos(): void
+    {
+        $this->withApp(function (): void {
+            DatosDeEjemplo::crear($this->db);
+            $this->actingAs('jefe-ventas');
+            $this->assertSame(422, $this->post('/equipo/guardar', ['nombre' => 'Ana', 'apellidos' => str_repeat('a', 101)])->status(), 'apellidos > 100: 422, no 500');
+            $this->assertSame(422, $this->post('/equipo/guardar', ['nombre' => 'Ana', 'departamento_id' => 'DEMASIADO'])->status(), 'departamento > 5');
+            $this->assertRedirectContains('/equipo', $this->post('/equipo/guardar', ['nombre' => 'Ana', 'apellidos' => str_repeat('a', 100), 'departamento_id' => 'TST']));
+        });
+    }
 }

@@ -4,6 +4,10 @@ defined('APP_ENTRY') || exit;
 ?>
 <div class="page-header">
     <div><h1 class="page-title">Contactos</h1><p class="page-subtitle"><?= $e(count($contactos)) ?> contactos</p></div>
+    <?php if ($can('datos.importar') && $can('contactos.gestionar')): ?>
+    <a class="btn-ghost" href="<?= $e($url('/importar/contactos')) ?>" title="Crear o actualizar muchos registros desde una hoja de Excel o CSV">
+        <i class="bi bi-file-earmark-arrow-up"></i> Importar desde Excel</a>
+    <?php endif; ?>
 </div>
 <?php if ($ok): ?>
 <div class="msg msg-ok">
@@ -32,6 +36,11 @@ defined('APP_ENTRY') || exit;
         </div>
         <button type="submit" class="btn-filter"><i class="bi bi-funnel"></i> Filtrar</button>
         <a href="<?= $e($url('/contactos')) ?>" class="btn-clear"><i class="bi bi-x-lg"></i></a>
+        <?php if ($can('datos.exportar')): ?>
+        <button type="submit" class="btn-export" formaction="<?= $e($url('/exportar/contactos')) ?>" title="Descarga la lista con los filtros actuales en un fichero .xlsx">
+            <i class="bi bi-file-earmark-excel"></i> Exportar a Excel
+        </button>
+        <?php endif; ?>
     </div></form>
 </div>
 

@@ -24,6 +24,7 @@ Nace del código de un CRM interno privado, publicado sin su historial, datos ni
 | Roles y permisos | `php console db:seed` (idempotente; `migrate` ya lo ejecuta) |
 | Tareas programadas | `php console cron:status` · `cron:run [--todas]` (normalmente las lanza el cron web) |
 | Verificar la auditoría | `php console audit:verify` |
+| Restablecer una contraseña olvidada | `php console user:password USUARIO` (o `--generar`) |
 | Copias cifradas | `php console backup:crear` · `backup:verificar` · `backup:restaurar` |
 | Tests | `php tests/run.php [filtro]` |
 | Lint | `find . -name '*.php' -print0 \| xargs -0 -n1 php -l` |

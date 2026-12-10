@@ -15,7 +15,7 @@ final class CostesHttpTest extends HttpTestCase
 {
     private function base(array $d): array
     {
-        return ['fecha_emision' => date('Y') . '-03-15', 'cliente_id' => (string) $d['cliente'], 'departamento_id' => 'TST',
+        return ['fecha_emision' => date('Y') . '-03-15', 'fecha_vencimiento' => date('Y') . '-04-15', 'referencia' => 'Prueba', 'cliente_id' => (string) $d['cliente'], 'departamento_id' => 'TST',
             'estado_proceso_id' => '1', 'status_oferta_id' => '1', 'comercial_id' => (string) $d['vendedor']];
     }
 

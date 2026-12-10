@@ -2,6 +2,67 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones SemVer.
 
+## [2.0.0] — 2026-12-10
+
+### Añadido
+- **Informes A4** (menú «Informes», permiso `informes.ver`): por vendedor (comparativa y hoja individual
+  frente al año anterior), beneficio bruto, costes y por departamento. Una hoja A4 con el logo de la
+  empresa y el de Brújula, lista para imprimir o guardar como PDF; gráficos SVG legibles en grises
+  (ADR 0015). Cada usuario ve solo lo que su alcance le permite. Auditado (`informe.generado`).
+- Más informes A4: **resumen ejecutivo** (KPIs frente al año anterior y cartera abierta), **embudo por
+  etapas** (con días de media en cada etapa), **vencidas y por vencer** a fecha de hoy, **por cliente**
+  (peso de los 5 primeros y clientes sin actividad en 12 meses), **ganadas frente a perdidas** y **por
+  país y moneda**. Embudo y vencidas, para todos con su alcance; el resto, para quien ve todo el equipo.
+- **Ficha de oportunidad imprimible** (botón «Imprimir» en la ficha): datos, importes, coste y margen
+  (con permiso), documentos, observaciones, tiempo en cada etapa e historial, en una hoja A4.
+- **Exportar a Excel** (.xlsx) en oportunidades, clientes, contactos, proveedores y equipo: lo que se ve
+  con los filtros actuales y el alcance del usuario; el coste solo con permiso. Fechas e importes como
+  valores de Excel, cabecera fija con filtros y hoja «Información». Sin dependencias ni extensión zip
+  (ADR 0016). Permiso `datos.exportar`; auditado (`datos.exportados`).
+- **Importar oportunidades desde Excel o CSV** (botón «Importar desde Excel» en Oportunidades):
+  plantilla .xlsx con desplegables y hoja de valores válidos, vista previa fila a fila (nuevas,
+  actualizan, omitidas, con errores) y **todo o nada**. Cliente, comercial y demás se buscan por nombre
+  sin tildes ni mayúsculas; un nº de oferta existente se omite o, si se elige, se actualiza sin borrar
+  lo que la hoja deja vacío. Las filas con error se descargan con el motivo. Sirve también un fichero
+  exportado. Permisos `datos.importar` y `oportunidades.crear`; historial y auditoría
+  (`oportunidades.importadas`). ADR 0017.
+- **Importar contactos, clientes, proveedores y equipo** desde Excel o CSV, con el mismo flujo
+  (plantilla, vista previa, todo o nada, informe de errores). Página «Importar desde Excel»
+  (`/importar`) con el orden recomendado y botón en cada lista. Clientes y proveedores se reconocen por
+  NIF/CIF (o por nombre), contactos y comerciales por email (o por nombre); país, departamento y
+  contacto principal deben existir. Auditado (`contactos.importados`, `clientes.importados`,
+  `proveedores.importados`, `vendedores.importados`).
+- **NIF/CIF** opcional en clientes y proveedores: formulario, ficha, búsqueda y exportación. Se guarda
+  sin espacios, puntos ni guiones, y no se admiten dos registros activos con el mismo.
+
+- **`php console user:password USUARIO|EMAIL`**: restablece la contraseña desde el servidor cuando
+  nadie puede entrar (p. ej. el administrador la olvidó). La pide sin eco, la recibe por tubería o
+  genera una con `--generar`; mismas reglas que la aplicación, cierra las sesiones del usuario,
+  levanta su bloqueo por intentos fallidos y queda auditado (`usuario.password_reset`).
+
+### Cambiado
+- El alta y la edición de oportunidades exigen nº de oferta, fechas de emisión y vencimiento
+  (vencimiento no anterior a la emisión), referencia, cliente y comercial: las mismas reglas que la
+  importación.
+- El instalador recomienda la extensión `xmlreader` (importar .xlsx; sin ella, CSV).
+- El menú superior cabe en pantallas medianas: por debajo de 1440 px muestra solo iconos (salvo la
+  sección activa), con el nombre como tooltip.
+
+### Seguridad
+- Revisión de la v2 (`docs/seguridad/revision-v2.0.md`): sin hallazgos críticos, altos ni medios. El
+  lector `.xlsx` rechaza cualquier DTD en todo el documento, las hojas admiten como máximo 200 columnas y
+  una importación no puede aplicarse dos veces por un doble clic.
+
+### Corregido
+- Equipo: los apellidos (100) y el código de departamento (5) se validan con la longitud de la base de
+  datos; antes un valor más largo daba un error 500 en MySQL estricto.
+
+### Actualizar desde 1.3
+- Migraciones `0003_permiso_informes` (`informes.ver` para Comercial y Jefe de ventas) y
+  `0004_permisos_excel` (`datos.exportar` para Lectura, Comercial y Jefe de ventas; `datos.importar`
+  para Comercial y Jefe de ventas) y `0005_nif` (columna NIF/CIF en clientes y proveedores; los
+  existentes quedan sin NIF). Se aplican con el botón «Actualizar la base de datos».
+
 ## [1.3.0] — 2026-12-08
 
 ### Añadido

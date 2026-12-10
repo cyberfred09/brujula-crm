@@ -37,7 +37,7 @@ final class OportunidadesHttpTest extends HttpTestCase
             $this->assertSame(403, $this->post("/oportunidades/{$d['op']}/eliminar")->status());
 
             // Alta: debe figurar él; si no, 422
-            $base = ['fecha_emision' => '2026-12-01', 'cliente_id' => (string) $d['cliente'], 'estado_proceso_id' => '1', 'status_oferta_id' => '1'];
+            $base = ['fecha_emision' => '2026-12-01', 'fecha_vencimiento' => '2026-12-31', 'referencia' => 'Prueba', 'cliente_id' => (string) $d['cliente'], 'estado_proceso_id' => '1', 'status_oferta_id' => '1'];
             $this->assertSame(422, $this->post('/oportunidades', $base + ['nro_oferta' => 'OF-X-1', 'comercial_id' => (string) $d['otroVendedor']])->status());
             $this->assertRedirectContains('/crm/oportunidades?ok=1', $this->post('/oportunidades', $base + ['nro_oferta' => 'OF-X-2', 'comercial_id' => (string) $d['vendedor'], 'monto_ofertado' => '1.234,50']));
             $this->assertSame('1234.50', (string) $this->db->scalar("SELECT monto_ofertado FROM oportunidades WHERE nro_oferta = 'OF-X-2'"), 'acepta coma decimal');
@@ -89,9 +89,10 @@ final class OportunidadesHttpTest extends HttpTestCase
         $this->withApp(function (): void {
             $d = DatosDeEjemplo::crear($this->db);
             $this->actingAs('jefe-ventas');
-            $base = ['nro_oferta' => 'OF-REF-1', 'fecha_emision' => '2026-12-01'];
+            $base = ['nro_oferta' => 'OF-REF-1', 'fecha_emision' => '2026-12-01', 'fecha_vencimiento' => '2026-12-31', 'referencia' => 'Prueba',
+                'cliente_id' => (string) $d['cliente'], 'comercial_id' => (string) $d['vendedor']];
             foreach (['cliente_id' => '999999', 'proveedor_id' => '999999', 'comercial_id' => '999999', 'departamento_id' => 'NOEX', 'estado_proceso_id' => '99'] as $campo => $valor) {
-                $r = $this->post('/oportunidades', $base + [$campo => $valor]);
+                $r = $this->post('/oportunidades', [$campo => $valor] + $base);
                 $this->assertSame(422, $r->status(), "{$campo} inexistente");
                 $this->assertContains($campo, $r->body());
             }
