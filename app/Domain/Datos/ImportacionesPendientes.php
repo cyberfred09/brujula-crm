@@ -55,16 +55,33 @@ final class ImportacionesPendientes
         return ['fichero' => (string) $d['fichero'], 'creado' => (int) $d['creado'], 'filas' => (array) $d['filas']];
     }
 
+    /**
+     * Reserva la importación para aplicarla: solo una petición lo consigue (rename atómico), así un doble
+     * clic o dos pestañas no la aplican dos veces. Tras reclamar: borrar() si se guardó, liberar() si falló.
+     */
+    public function reclamar(string $token): bool
+    {
+        return preg_match('/^[a-f0-9]{32}$/', $token) === 1 && @rename($this->ruta($token), $this->ruta($token) . '.en-curso');
+    }
+
+    public function liberar(string $token): void
+    {
+        if (preg_match('/^[a-f0-9]{32}$/', $token)) {
+            @rename($this->ruta($token) . '.en-curso', $this->ruta($token));
+        }
+    }
+
     public function borrar(string $token): void
     {
         if (preg_match('/^[a-f0-9]{32}$/', $token)) {
             @unlink($this->ruta($token));
+            @unlink($this->ruta($token) . '.en-curso');
         }
     }
 
     private function purgar(): void
     {
-        foreach (glob($this->dir . '/*.json') ?: [] as $f) {
+        foreach ([...(glob($this->dir . '/*.json') ?: []), ...(glob($this->dir . '/*.json.en-curso') ?: [])] as $f) {
             if (@filemtime($f) < time() - self::CADUCIDAD) {
                 @unlink($f);
             }

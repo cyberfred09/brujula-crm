@@ -40,6 +40,10 @@ final class CsvReader
                 fclose($h);
                 throw new SpreadsheetException('El fichero tiene más de ' . number_format($maxFilas, 0, ',', '.') . ' filas: divídelo en varios ficheros.');
             }
+            if (count($f) > XlsxReader::MAX_COLUMNAS) {
+                fclose($h);
+                throw new SpreadsheetException('El fichero tiene más de ' . XlsxReader::MAX_COLUMNAS . ' columnas: deja solo las de la plantilla.');
+            }
             $filas[] = array_map(static fn (?string $v): ?string => $v === null || trim($v) === '' ? null : $v, $f);
         }
         fclose($h);

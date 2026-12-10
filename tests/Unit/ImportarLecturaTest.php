@@ -46,6 +46,9 @@ final class ImportarLecturaTest extends TestCase
     {
         $xxe = $this->libro('<sheetData/>', null, null, '<!DOCTYPE x [<!ENTITY e SYSTEM "file:///etc/passwd">]>');
         $this->assertThrows(SpreadsheetException::class, fn () => XlsxReader::leer($xxe, 100));
+        $escondido = $this->libro('<sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>&f;</t></is></c></row></sheetData>', null, null,
+            '<!--' . str_repeat('x', 5000) . '--><!DOCTYPE x [<!ENTITY f SYSTEM "file:///etc/passwd">]>');
+        $this->assertThrows(SpreadsheetException::class, fn () => XlsxReader::leer($escondido, 100)); // DOCTYPE tras un comentario largo
         $filas = '';
         for ($i = 1; $i <= 12; $i++) {
             $filas .= '<row r="' . $i . '"><c r="A' . $i . '"><v>' . $i . '</v></c></row>';
@@ -64,6 +67,8 @@ final class ImportarLecturaTest extends TestCase
         $this->assertSame([['a', 'b']], CsvReader::leer("a\tb\n", 100));
         $this->assertSame([['Año', 'Señal']], CsvReader::leer(mb_convert_encoding("Año;Señal\n", 'Windows-1252', 'UTF-8'), 100), 'Excel en español guarda en Windows-1252');
         $this->assertThrows(SpreadsheetException::class, fn () => CsvReader::leer("a\n1\n2\n3\n", 2));
+        $this->assertThrows(SpreadsheetException::class, fn () => CsvReader::leer(str_repeat('x;', 250) . "\n", 10)); // demasiadas columnas
+        $this->assertThrows(SpreadsheetException::class, fn () => XlsxReader::leer($this->libro('<sheetData><row r="1"><c r="XFD1"><v>1</v></c></row></sheetData>'), 10));
     }
 
     public function testConversionDeValores(): void

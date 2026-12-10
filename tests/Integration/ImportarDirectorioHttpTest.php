@@ -125,6 +125,11 @@ final class ImportarDirectorioHttpTest extends HttpTestCase
 
             $tok = $pend->guardar($uid, 'clientes', 'clientes.xlsx', [['Nombre', 'NIF/CIF'], ['Importado SL', 'B99999999']]);
             $this->assertSame(404, $this->request('GET', "/importar/proveedores/{$tok}")->status(), 'el token es de una entidad');
+            $this->assertTrue($pend->reclamar($tok), 'la primera petición lo reclama');
+            $this->assertFalse($pend->reclamar($tok), 'una segunda simultánea no');
+            $this->assertSame(404, $this->post("/importar/clientes/{$tok}/confirmar", ['modo' => 'omitir'])->status(), 'reclamada por otra petición: no se aplica');
+            $this->assertSame(0, (int) $this->db->scalar("SELECT COUNT(*) FROM clientes WHERE nif = 'B99999999'"));
+            $pend->liberar($tok);
             $this->assertContains('Importar 1 clientes', $this->request('GET', "/importar/clientes/{$tok}")->body());
             $this->assertRedirectContains('/importar/clientes?hecho=1&creadas=1', $this->post("/importar/clientes/{$tok}/confirmar", ['modo' => 'omitir']));
             $this->assertSame(1, (int) $this->db->scalar("SELECT COUNT(*) FROM clientes WHERE nif = 'B99999999' AND activo = 1"));
