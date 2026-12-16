@@ -45,8 +45,10 @@ final class VendedorRepository
     /** @return list<array<string, mixed>> para selects */
     public function activos(): array
     {
-        return $this->db->select("SELECT id, CONCAT(nombre, ' ', COALESCE(apellidos, '')) AS nombre_completo, nombre, apellidos
-                                    FROM vendedores WHERE activo = 1 ORDER BY nombre");
+        return $this->db->select("SELECT v.id, CONCAT(v.nombre, ' ', COALESCE(v.apellidos, '')) AS nombre_completo, v.nombre, v.apellidos,
+                                         p.nombre AS pais_nombre
+                                    FROM vendedores v LEFT JOIN paises p ON p.id = v.pais_id
+                                   WHERE v.activo = 1 ORDER BY v.nombre");
     }
 
     public function find(int $id): ?array
@@ -65,7 +67,11 @@ final class VendedorRepository
     {
         $data = array_intersect_key($data, array_flip(self::CAMPOS));
         $sets = implode(', ', array_map(static fn (string $c): string => "{$c} = ?", array_keys($data)));
-        $this->db->execute("UPDATE vendedores SET {$sets} WHERE id = ?", [...array_values($data), $id]);
+        $this->db->transaction(function (Connection $db) use ($sets, $data, $id): void {
+            $db->execute("UPDATE vendedores SET {$sets} WHERE id = ?", [...array_values($data), $id]);
+            // El país de la oportunidad es el de su comercial: sus oportunidades lo siguen.
+            PaisDelComercial::deComercial($db, $id);
+        });
     }
 
     public function enUso(int $id): bool

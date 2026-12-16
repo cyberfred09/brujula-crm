@@ -65,6 +65,7 @@ return static function (Router $router): void {
         $r->get('/oportunidades/{id:\d+}/imprimir', [OportunidadController::class, 'imprimir'])->can('oportunidades.ver');
         $r->get('/oportunidades/{id:\d+}/editar', [OportunidadController::class, 'editar'])->can('oportunidades.editar');
         $r->post('/oportunidades/{id:\d+}', [OportunidadController::class, 'actualizar'])->can('oportunidades.editar');
+        $r->post('/oportunidades/{id:\d+}/comentarios', [OportunidadController::class, 'comentar'])->can('oportunidades.comentar');
         $r->post('/oportunidades/{id:\d+}/eliminar', [OportunidadController::class, 'eliminar'])->can('oportunidades.eliminar');
         $r->post('/api/oportunidades/{id:\d+}/proceso', [OportunidadController::class, 'moverProceso'])->can('oportunidades.editar');
 

@@ -2,6 +2,33 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones SemVer.
 
+## [Sin publicar] — 2.1.0
+
+### Añadido
+- **Comentarios en las oportunidades**: en la ficha y en «Editar» hay un campo «Comentario» (opcional)
+  para dejar constancia de un cambio de estado o un evento que el equipo deba conocer. Debajo aparece el
+  histórico, del más reciente al más antiguo, con fecha, hora y usuario. Los comentarios solo se añaden:
+  no se editan ni se borran. Salen también en la ficha impresa. Permiso nuevo `oportunidades.comentar`
+  (Comercial y Jefe de ventas; el rol Lectura los ve pero no comenta). Auditado (`oportunidad.comentada`).
+
+### Cambiado
+- **El país de la oportunidad es el de su comercial** (ADR 0018): se muestra en el formulario al elegir
+  el comercial, se guarda al crear, editar o importar, y sigue al comercial si cambia de país en Equipo.
+  El informe «Por país y moneda» agrupa ahora por ese país (antes, por el país del cliente).
+
+### Corregido
+- **Hora de los registros**: la conexión a MySQL/MariaDB usa la zona horaria de la aplicación
+  (`app.timezone`). Antes, si el servidor de base de datos estaba en UTC, el historial, la «última
+  actualización» y los comentarios se guardaban con una o dos horas de diferencia. Los registros
+  anteriores a la actualización conservan la hora con la que se guardaron.
+- Ficha de la oportunidad: los nombres con «&» o comillas se mostraban escapados dos veces y los saltos de
+  línea de «Observaciones» aparecían como `<br />`.
+
+### Actualizar desde 2.0
+- Migración `0006_comentarios_pais_comercial` (botón «Actualizar la base de datos»): crea la tabla de
+  comentarios, el permiso para los roles predeterminados y asigna a cada oportunidad el país de su comercial.
+  Revisa en Equipo que cada comercial tenga su país.
+
 ## [2.0.0] — 2026-12-10
 
 ### Añadido
