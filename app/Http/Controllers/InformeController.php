@@ -37,7 +37,7 @@ final class InformeController extends CrmController
         'seguimiento' => ['Vencidas y por vencer', 'Ofertas abiertas ya vencidas y las que vencen en los próximos 30 días, por comercial. Para la reunión semanal (a fecha de hoy).', []],
         'clientes' => ['Por cliente', 'Principales clientes por importe ganado, cuánto depende el negocio de los cinco primeros y clientes sin actividad en 12 meses.', ['oportunidades.ver_todas']],
         'resultados' => ['Ganadas frente a perdidas', 'Por mes, comercial y departamento: número e importe ganado y perdido, éxito sobre las cerradas e importe rechazado.', ['oportunidades.ver_todas']],
-        'paises' => ['Por país y moneda', 'Ventas por país del cliente y exposición por moneda: importe en cada moneda y su equivalente en EUR.', ['oportunidades.ver_todas']],
+        'paises' => ['Por país y moneda', 'Ventas por país del comercial y exposición por moneda: importe en cada moneda y su equivalente en EUR.', ['oportunidades.ver_todas']],
     ];
 
     /** Informes en A4 apaisado (tablas anchas). */

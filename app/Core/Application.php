@@ -39,7 +39,7 @@ final class Application
     public const VERSION = '2.0.0';
 
     /** Última migración que necesita esta versión del código (el Wizard y `console migrate` no pasan de aquí). */
-    public const SCHEMA_VERSION = '0005_nif';
+    public const SCHEMA_VERSION = '0006_comentarios_pais_comercial';
 
     /** @var list<class-string<Http\MiddlewareInterface>> */
     private const GLOBAL_MIDDLEWARE = [

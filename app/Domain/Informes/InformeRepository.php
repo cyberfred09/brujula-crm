@@ -312,7 +312,7 @@ final class InformeRepository
     {
         [$where, $p] = $f->where();
         $porPais = $this->normalizar($this->db->select("SELECT COALESCE(pa.nombre, '(sin país)') AS nombre, pa.codigo, {$this->agregados()}
-              FROM oportunidades o LEFT JOIN clientes c ON c.id = o.cliente_id LEFT JOIN paises pa ON pa.id = c.pais_id
+              FROM oportunidades o LEFT JOIN paises pa ON pa.id = o.pais_id
              WHERE {$where} GROUP BY pa.id, pa.nombre, pa.codigo ORDER BY ganado DESC, ofertado DESC, nombre", $p));
         $t = Margen::TASA_SQL;
         $acep = Margen::ACEPTADA_SQL;

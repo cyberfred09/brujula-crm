@@ -9,6 +9,7 @@ use App\Core\Http\Response;
 use App\Core\Security\AuditTrail;
 use App\Core\Security\Rbac;
 use App\Domain\Crm\ClienteRepository;
+use App\Domain\Crm\ComentarioRepository;
 use App\Domain\Crm\DepartamentoRepository;
 use App\Domain\Crm\Margen;
 use App\Domain\Crm\MonedaRepository;
@@ -42,6 +43,7 @@ final class OportunidadController extends CrmController
         private readonly DepartamentoRepository $departamentos,
         private readonly TipoCambioService $tiposCambio,
         private readonly MonedaRepository $monedas,
+        private readonly ComentarioRepository $comentarios,
     ) {
         parent::__construct($view, $audit, $rbac);
     }
@@ -97,7 +99,7 @@ final class OportunidadController extends CrmController
             'oportunidades' => $oportunidades,
             'kanbanData' => $kanbanData,
             'clientes' => $this->clientes->activos(),
-            'comerciales' => array_map(static fn (array $v): array => ['id' => $v['id'], 'nombre' => $v['nombre_completo']], $this->vendedores->activos()),
+            'comerciales' => array_map(static fn (array $v): array => ['id' => $v['id'], 'nombre' => $v['nombre_completo'], 'pais' => $v['pais_nombre']], $this->vendedores->activos()),
             'statuses' => $this->ops->statuses(),
             'procesos' => $procesos,
             'deptos_list' => $this->departamentos->todos(),
@@ -121,9 +123,9 @@ final class OportunidadController extends CrmController
 
     public function detalle(Request $request): Response
     {
-        ['o' => $o, 'logs' => $logs, 'tiempos' => $tiempos, 'verCostes' => $verCostes] = $this->datosFicha($request);
+        ['o' => $o, 'logs' => $logs, 'tiempos' => $tiempos, 'verCostes' => $verCostes, 'comentarios' => $comentarios] = $this->datosFicha($request);
         return $this->view->page($request, 'oportunidades/detalle', [
-            'o' => $o, 'logs' => $logs, 'tiempos' => $tiempos, 'procesos' => $this->ops->estados(),
+            'o' => $o, 'logs' => $logs, 'tiempos' => $tiempos, 'procesos' => $this->ops->estados(), 'comentarios' => $comentarios,
             'verCostes' => $verCostes, 'mg' => $verCostes ? Margen::calcular($o) : null,
         ], ['title' => (string) ($o['nro_oferta'] ?? 'Detalle'), 'active' => 'oportunidades', 'css' => ['oportunidad.css']]);
     }
@@ -131,11 +133,11 @@ final class OportunidadController extends CrmController
     /** Ficha en una hoja A4 para imprimir o guardar como PDF (v2, con la plantilla de los informes). */
     public function imprimir(Request $request): Response
     {
-        ['o' => $o, 'logs' => $logs, 'tiempos' => $tiempos, 'verCostes' => $verCostes] = $this->datosFicha($request);
+        ['o' => $o, 'logs' => $logs, 'tiempos' => $tiempos, 'verCostes' => $verCostes, 'comentarios' => $comentarios] = $this->datosFicha($request);
         $this->audit($request, 'oportunidad.impresa', 'oportunidad', (int) $o['id']);
         $user = $this->user($request);
         return $this->view->standalone($request, 'informes/hoja', [
-            'o' => $o, 'logs' => $logs, 'tiempos' => $tiempos, 'verCostes' => $verCostes,
+            'o' => $o, 'logs' => $logs, 'tiempos' => $tiempos, 'verCostes' => $verCostes, 'comentarios' => $comentarios,
             'mg' => $verCostes ? Margen::calcular($o) : null,
             'tipo' => 'ficha', 'parte' => 'ficha', 'horizontal' => false,
             'tituloInforme' => 'Oportunidad ' . $o['nro_oferta'],
@@ -150,7 +152,7 @@ final class OportunidadController extends CrmController
     /**
      * Datos de la ficha con el alcance y los permisos de costes del usuario.
      *
-     * @return array{o: array<string, mixed>, logs: list<array<string, mixed>>, tiempos: list<array<string, mixed>>, verCostes: bool}
+     * @return array{o: array<string, mixed>, logs: list<array<string, mixed>>, tiempos: list<array<string, mixed>>, verCostes: bool, comentarios: list<array<string, mixed>>}
      */
     private function datosFicha(Request $request): array
     {
@@ -184,7 +186,7 @@ final class OportunidadController extends CrmController
             $h = (time() - strtotime($prevTime)) / 3600;
             $tiempos[] = ['etapa' => $o['estado_proceso'] ?? $prevEtapa, 'horas' => round($h, 1), 'dias' => round($h / 24, 1), 'actual' => true];
         }
-        return ['o' => $o, 'logs' => $logs, 'tiempos' => $tiempos, 'verCostes' => $verCostes];
+        return ['o' => $o, 'logs' => $logs, 'tiempos' => $tiempos, 'verCostes' => $verCostes, 'comentarios' => $this->comentarios->deOportunidad($id)];
     }
 
     public function editar(Request $request): Response
@@ -196,13 +198,14 @@ final class OportunidadController extends CrmController
         return $this->view->page($request, 'oportunidades/editar', [
             'o' => $o, 'id' => $id,
             'clientes' => $this->clientes->activos(),
-            'comerciales' => array_map(static fn (array $v): array => ['id' => $v['id'], 'nombre' => $v['nombre_completo']], $this->vendedores->activos()),
+            'comerciales' => array_map(static fn (array $v): array => ['id' => $v['id'], 'nombre' => $v['nombre_completo'], 'pais' => $v['pais_nombre']], $this->vendedores->activos()),
             'statuses' => $this->ops->statuses(),
             'procesos' => $this->ops->estados(),
             'proveedores' => $this->proveedores->activos(),
             'deptos' => $this->departamentos->todos(),
             'monedas' => $this->monedas->activas((string) $o['moneda']),
             'verCostes' => $this->can($request, 'oportunidades.ver_costes'),
+            'comentarios' => $this->comentarios->deOportunidad($id),
         ], ['title' => 'Editar · ' . $o['nro_oferta'], 'active' => 'oportunidades', 'css' => ['oportunidad.css']]);
     }
 
@@ -228,6 +231,7 @@ final class OportunidadController extends CrmController
         }
         $antes = $this->ops->find($id) ?? throw new HttpException(404);
         $data = $this->datos($request, $antes);
+        $comentario = $this->can($request, 'oportunidades.comentar') ? $this->textoComentario($request) : null;
         $this->exigirAlcance($request, $data);
         if ($this->ops->existeNroOferta((string) $data['nro_oferta'], $id)) {
             throw new HttpException(422, 'Ya existe otra oportunidad con ese número de oferta.');
@@ -238,7 +242,42 @@ final class OportunidadController extends CrmController
         }
         $this->ops->actualizar($id, $data, $this->usuario($request));
         $this->audit($request, 'oportunidad.updated', 'oportunidad', $id, self::diff($antes, $data));
+        if ($comentario !== null) {
+            $this->guardarComentario($request, $id, $comentario);
+        }
         return $this->redirect($request, '/oportunidades/' . $id, ['ok' => 1]);
+    }
+
+    /** Añade un comentario desde la ficha (solo se añaden: no se editan ni se borran). */
+    public function comentar(Request $request): Response
+    {
+        $id = $this->id($request);
+        if (!$this->ops->dentroDeAlcance($id, $this->alcance($request))) {
+            throw new HttpException(404);
+        }
+        $texto = $this->textoComentario($request);
+        if ($texto === null) {
+            throw new HttpException(422, 'Escribe el comentario antes de guardarlo.');
+        }
+        $this->guardarComentario($request, $id, $texto);
+        return $this->redirect($request, '/oportunidades/' . $id, ['ok' => 'comentario']);
+    }
+
+    private function textoComentario(Request $request): ?string
+    {
+        try {
+            return ComentarioRepository::normalizar($request->input('comentario'));
+        } catch (\DomainException $e) {
+            throw new HttpException(422, $e->getMessage());
+        }
+    }
+
+    private function guardarComentario(Request $request, int $id, string $texto): void
+    {
+        $user = $this->user($request);
+        $autor = trim((string) ($user['nombre_completo'] ?? '')) ?: $this->usuario($request);
+        $cid = $this->comentarios->crear($id, $this->userId($request), $autor, $texto);
+        $this->audit($request, 'oportunidad.comentada', 'oportunidad', $id, ['comentario_id' => $cid, 'texto' => mb_substr($texto, 0, 500)]);
     }
 
     public function eliminar(Request $request): Response

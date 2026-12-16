@@ -216,3 +216,18 @@
         input.focus();
     });
 })();
+
+/* País de la oportunidad = país del comercial (v2.1): el campo de solo lectura sigue al desplegable. */
+(function () {
+    function pintar(sel) {
+        var destino = document.querySelector(sel.dataset.paisDestino);
+        var opt = sel.options[sel.selectedIndex];
+        if (destino) destino.value = opt && opt.value ? (opt.dataset.pais || '') : '';
+    }
+    document.addEventListener('change', function (ev) {
+        if (ev.target.matches && ev.target.matches('select[data-pais-destino]')) pintar(ev.target);
+    });
+    document.addEventListener('reset', function (ev) {
+        setTimeout(function () { ev.target.querySelectorAll('select[data-pais-destino]').forEach(pintar); }, 0);
+    }, true);
+})();

@@ -146,6 +146,7 @@ final class OportunidadRepository
     {
         return (int) $this->db->transaction(function (Connection $db) use ($data, $usuario): int {
             $id = (int) $db->insert('oportunidades', $data);
+            PaisDelComercial::deOportunidad($db, $id);
             (new HistorialOportunidad($db))->creacion($id, $usuario);
             return $id;
         });
@@ -159,6 +160,7 @@ final class OportunidadRepository
             $antes = $historial->estado($id);
             $sets = implode(', ', array_map(static fn (string $c): string => "{$c} = ?", array_keys($data)));
             $db->execute("UPDATE oportunidades SET {$sets}, updated_at = NOW() WHERE id = ?", [...array_values($data), $id]);
+            PaisDelComercial::deOportunidad($db, $id);
             if ($antes !== null) {
                 $historial->cambios($antes, $usuario, $nota);
             }

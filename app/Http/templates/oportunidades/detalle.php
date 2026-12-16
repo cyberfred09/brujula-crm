@@ -139,7 +139,7 @@ defined('APP_ENTRY') || exit;
             <?php endif; ?>
             <div class="det-field">
                 <label>Centro de Coste</label>
-                <span><?= $e($o['centro_coste'] ? $e($o['centro_coste']) : '—') ?></span>
+                <span><?= $e($o['centro_coste'] ?: '—') ?></span>
             </div>
         </div>
     </div>
@@ -150,19 +150,23 @@ defined('APP_ENTRY') || exit;
         <div class="det-grid">
             <div class="det-field">
                 <label>Cliente</label>
-                <span><?= $e($o['cliente'] ? $e($o['cliente']) : '—') ?></span>
+                <span><?= $e($o['cliente'] ?: '—') ?></span>
             </div>
             <div class="det-field">
                 <label>Quien Oferta</label>
-                <span><?= $e($o['quien_oferta'] ? $e(trim($o['quien_oferta'])) : '—') ?></span>
+                <span><?= $e(trim((string) $o['quien_oferta']) ?: '—') ?></span>
             </div>
             <div class="det-field">
                 <label>Comercial</label>
-                <span><?= $e($o['comercial'] ? $e(trim($o['comercial'])) : '—') ?></span>
+                <span><?= $e(trim((string) $o['comercial']) ?: '—') ?></span>
+            </div>
+            <div class="det-field">
+                <label>País <small class="cell-dim">(del comercial)</small></label>
+                <span><?= $e($o['pais'] ?: '—') ?></span>
             </div>
             <div class="det-field">
                 <label>Proveedor</label>
-                <span><?= $e($o['proveedor'] ? $e($o['proveedor']) : '—') ?></span>
+                <span><?= $e($o['proveedor'] ?: '—') ?></span>
             </div>
             <div class="det-field">
                 <label>Fecha de Emisión</label>
@@ -210,10 +214,26 @@ defined('APP_ENTRY') || exit;
     <div class="det-card">
         <div class="det-section">Observaciones</div>
         <p style="font-size:13.5px;line-height:1.7;color:var(--text-dim)">
-            <?= $e(nl2br($e($o['observacion']))) ?>
+            <?= nl2br($e($o['observacion'])) ?>
         </p>
     </div>
     <?php endif; ?>
+
+    <!-- Comentarios del equipo (solo se añaden) -->
+    <div class="det-card" id="comentarios">
+        <div class="det-section">Comentarios</div>
+        <?php if ($can('oportunidades.comentar')): ?>
+        <form method="POST" action="<?= $e($url('/oportunidades/' . (int) $o['id'] . '/comentarios')) ?>" class="com-form"><?= $csrfField ?>
+            <label for="comentario" class="visually-hidden">Comentario</label>
+            <textarea class="form-ctrl" id="comentario" name="comentario" rows="3" maxlength="<?= $e(\App\Domain\Crm\ComentarioRepository::MAX) ?>" required
+                      placeholder="Cambio de estado, reunión, aviso del cliente… lo que el equipo deba saber"></textarea>
+            <div class="com-acciones">
+                <button type="submit" class="btn-save"><i class="bi bi-chat-left-text"></i> Añadir comentario</button>
+            </div>
+        </form>
+        <?php endif; ?>
+        <?php require __DIR__ . '/_comentarios.php'; ?>
+    </div>
 
     <!-- ── Duración por Etapa ──────────────────────────────── -->
     <?php if (!empty($tiempos)): ?>

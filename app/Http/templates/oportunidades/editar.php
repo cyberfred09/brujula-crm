@@ -93,14 +93,18 @@ defined('APP_ENTRY') || exit;
                 </div>
                 <div class="col-md-3">
                     <label class="form-label-crm">Comercial *</label>
-                    <select class="form-ctrl" name="comercial_id" required>
+                    <select class="form-ctrl" name="comercial_id" required data-pais-destino="#op_pais">
                         <option value="">Seleccionar…</option>
                         <?php foreach ($comerciales as $v): ?>
-                        <option value="<?= $e($v['id']) ?>" <?= $e($o['comercial_id']==$v['id']?'selected':'') ?>>
+                        <option value="<?= $e($v['id']) ?>" data-pais="<?= $e($v['pais'] ?? '') ?>" <?= $e($o['comercial_id']==$v['id']?'selected':'') ?>>
                             <?= $e($v['nombre']) ?>
                         </option>
                         <?php endforeach; ?>
                     </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label-crm" for="op_pais">País <small class="cell-dim">(del comercial)</small></label>
+                    <input type="text" class="form-ctrl" id="op_pais" value="<?= $e($o['pais'] ?? '') ?>" placeholder="Sin país" readonly tabindex="-1">
                 </div>
             </div>
         </div>
@@ -221,6 +225,19 @@ defined('APP_ENTRY') || exit;
                     <label class="form-label-crm">Observaciones</label>
                     <textarea class="form-ctrl" name="observacion" rows="4"><?= $e($o['observacion'] ?? '') ?></textarea>
                 </div>
+            </div>
+        </div>
+
+        <!-- Comentarios: el nuevo se añade al histórico al guardar -->
+        <div class="edit-card" id="comentarios">
+            <div class="edit-section">Comentarios</div>
+            <?php if ($can('oportunidades.comentar')): ?>
+            <label class="form-label-crm" for="comentario">Comentario <small class="cell-dim">(opcional: se añade al histórico al guardar)</small></label>
+            <textarea class="form-ctrl" id="comentario" name="comentario" rows="3" maxlength="<?= $e(\App\Domain\Crm\ComentarioRepository::MAX) ?>"
+                      placeholder="Cambio de estado, reunión, aviso del cliente… lo que el equipo deba saber"></textarea>
+            <?php endif; ?>
+            <div class="com-historico">
+                <?php require __DIR__ . '/_comentarios.php'; ?>
             </div>
         </div>
 

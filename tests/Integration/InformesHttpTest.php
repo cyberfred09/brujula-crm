@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration;
 
+use App\Domain\Crm\PaisDelComercial;
 use App\Domain\Informes\FiltrosInforme;
 use App\Domain\Informes\InformeRepository;
 use App\Tests\HttpTestCase;
@@ -182,7 +183,8 @@ final class InformesHttpTest extends HttpTestCase
         $enCurso = (int) $this->db->scalar("SELECT id FROM status_oferta WHERE tipo = 'en_curso' ORDER BY orden LIMIT 1");
         $etapa = (int) $this->db->scalar('SELECT id FROM estado_proceso WHERE es_final = 0 ORDER BY orden LIMIT 1');
         $cliente = (int) $this->db->scalar("SELECT id FROM clientes WHERE nombre = 'Cliente Uno'");
-        $this->db->execute("UPDATE clientes SET pais_id = (SELECT id FROM paises WHERE codigo = 'ES') WHERE id = ?", [$cliente]);
+        // El país de la oportunidad es el de su comercial (v2.1).
+        $this->db->execute("UPDATE vendedores SET pais_id = (SELECT id FROM paises WHERE codigo = 'ES') WHERE id IN (?, ?)", [$ids['vera'], $ids['otto']]);
         foreach ([['A-1', $ids['vera'], '-1 day', '400'], ['A-2', $ids['vera'], '+10 days', '700'], ['A-3', $ids['otto'], '+60 days', '900']] as [$nro, $v, $vence, $importe]) {
             $this->db->insert('oportunidades', [
                 'nro_oferta' => $nro, 'fecha_emision' => '2030-06-01', 'fecha_vencimiento' => date('Y-m-d', (int) strtotime($vence)),
@@ -192,6 +194,7 @@ final class InformesHttpTest extends HttpTestCase
         }
         $dormido = (int) $this->db->insert('clientes', ['nombre' => 'Dormido SL', 'activo' => 1]);
         $this->db->insert('oportunidades', ['nro_oferta' => 'D-1', 'fecha_emision' => '2020-01-15', 'cliente_id' => $dormido, 'moneda' => 'EUR']);
+        PaisDelComercial::todas($this->db);
         return $ids;
     }
 
