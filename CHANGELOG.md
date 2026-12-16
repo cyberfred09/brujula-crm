@@ -17,6 +17,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
   El informe «Por país y moneda» agrupa ahora por ese país (antes, por el país del cliente).
 
 ### Corregido
+- **Hora de los registros**: la conexión a MySQL/MariaDB usa la zona horaria de la aplicación
+  (`app.timezone`). Antes, si el servidor de base de datos estaba en UTC, el historial, la «última
+  actualización» y los comentarios se guardaban con una o dos horas de diferencia. Los registros
+  anteriores a la actualización conservan la hora con la que se guardaron.
 - Ficha de la oportunidad: los nombres con «&» o comillas se mostraban escapados dos veces y los saltos de
   línea de «Observaciones» aparecían como `<br />`.
 

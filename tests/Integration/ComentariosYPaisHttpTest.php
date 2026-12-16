@@ -3,7 +3,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration;
 
+use App\Core\Database\Connection;
 use App\Tests\HttpTestCase;
+use App\Tests\TestDatabase;
 
 require_once __DIR__ . '/DatosDeEjemplo.php';
 
@@ -57,6 +59,17 @@ final class ComentariosYPaisHttpTest extends HttpTestCase
 
             // No hay rutas para editar ni borrar comentarios
             $this->assertSame(404, $this->post("/oportunidades/{$op}/comentarios/1/eliminar")->status());
+        });
+    }
+
+    public function testLaBaseDeDatosUsaLaHoraDeLaAplicacion(): void
+    {
+        $this->withApp(function (): void {
+            // Los comentarios (y el historial) se fechan con DEFAULT current_timestamp: debe ser la hora que
+            // muestra PHP. Conexión nueva, como en cada petición (la de los tests se comparte entre tests).
+            $db = new Connection(['driver' => 'mysql', 'database' => (string) $this->db->scalar('SELECT DATABASE()')] + (array) TestDatabase::credentials());
+            $bd = (string) $db->scalar('SELECT NOW()');
+            $this->assertTrue(abs(strtotime($bd) - time()) < 120, "NOW() de la BD ({$bd}) = hora de la aplicación (" . date('Y-m-d H:i:s T') . ')');
         });
     }
 
