@@ -27,7 +27,7 @@ Especificación: `docs/especificaciones/v2-informes-e-importacion.md`.
 - [x] V2-d Importar oportunidades desde Excel/CSV con plantilla y vista previa.
 - [x] V2-e Importar clientes, vendedores, contactos y proveedores.
 
-## v2.1 — comentarios y país del comercial (en curso)
+## v2.1 — comentarios y país del comercial ✅ (2.1.0, 2026-12-16)
 - [x] Comentarios en las oportunidades: solo se añaden, con fecha, hora y usuario (migración 0006).
 - [x] País de la oportunidad = país de su comercial; informe por país y moneda según ese país (ADR 0018).
 

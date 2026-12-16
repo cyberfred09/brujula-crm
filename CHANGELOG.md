@@ -2,7 +2,7 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones SemVer.
 
-## [Sin publicar] — 2.1.0
+## [2.1.0] — 2026-12-16
 
 ### Añadido
 - **Comentarios en las oportunidades**: en la ficha y en «Editar» hay un campo «Comentario» (opcional)
