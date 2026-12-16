@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Domain\Datos;
 
 use App\Core\Database\Connection;
+use App\Domain\Crm\PaisDelComercial;
 use App\Domain\Crm\Nif;
 
 defined('APP_ENTRY') || exit;
@@ -125,6 +126,10 @@ final class ImportadorDirectorio
                 if (isset(self::PIVOTE[$entidad], $f['datos']['contacto_id'])) {
                     $this->principal($db, $entidad, $id, (int) $f['datos']['contacto_id']);
                 }
+            }
+            if ($entidad === 'equipo') {
+                // Si cambia el país de un comercial, sus oportunidades lo siguen.
+                PaisDelComercial::todas($db);
             }
             return $out;
         });

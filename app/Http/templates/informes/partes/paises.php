@@ -1,7 +1,7 @@
 <?php
 defined('APP_ENTRY') || exit;
 /**
- * Informe 10 — por país del cliente y exposición por moneda.
+ * Informe 10 — por país (el del comercial de cada oportunidad) y exposición por moneda.
  *
  * @var callable $e
  * @var callable $money
@@ -27,7 +27,7 @@ $totalGanado = array_sum(array_column($porPais, 'ganado'));
     <div class="kpi"><span>Ganado</span><strong><?= $e($eur($totalGanado)) ?></strong></div>
 </div>
 
-<h2>Ganado por país del cliente</h2>
+<h2>Ganado por país del comercial</h2>
 <?= GraficoSvg::ranking(array_map(static fn (array $r): array => [$r['nombre'], $r['ganado']], array_slice($porPais, 0, 8)), $eur) ?>
 
 <h2>Detalle por país</h2>
@@ -63,6 +63,6 @@ $totalGanado = array_sum(array_column($porPais, 'ganado'));
         <?php endforeach; ?>
     </tbody>
 </table>
-<p class="nota">País = país de la ficha del cliente. Importes en EUR al tipo de cambio guardado en cada oportunidad.
+<p class="nota">País = país del comercial de cada oportunidad (Equipo comercial). Importes en EUR al tipo de cambio guardado en cada oportunidad.
 <?php if (array_sum(array_map(static fn (array $m): int => (int) $m['sin_tasa'], $porMoneda)) > 0): ?> * Hay oportunidades sin tipo de cambio guardado: no suman en EUR.<?php endif; ?></p>
 <?php endif; ?>

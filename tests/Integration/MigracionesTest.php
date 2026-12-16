@@ -172,7 +172,7 @@ final class MigracionesTest extends TestCase
         foreach ([['V-1', 'USD'], ['V-2', 'USD'], ['V-3', 'CLP'], ['V-4', 'EUR']] as [$nro, $moneda]) {
             $db->insert('oportunidades', ['nro_oferta' => $nro, 'moneda' => $moneda]);
         }
-        $this->assertSame(['0002_monedas', '0003_permiso_informes', '0004_permisos_excel', '0005_nif'], $runner->migrate());
+        $this->assertSame(['0002_monedas', '0003_permiso_informes', '0004_permisos_excel', '0005_nif', '0006_comentarios_pais_comercial'], $runner->migrate());
         $this->assertSame(['CLP', 'EUR', 'USD'], array_column($db->select('SELECT codigo FROM monedas WHERE activa = 1 ORDER BY codigo'), 'codigo'));
     }
 
@@ -184,7 +184,7 @@ final class MigracionesTest extends TestCase
         \App\Domain\User\RbacSeeder::run($db); // instalación 1.3 (el seeder de entonces no tenía informes.ver)
         $db->execute("DELETE FROM permissions WHERE name = 'informes.ver'");
         $db->insert('clientes', ['nombre' => 'Cliente de la 1.3', 'activo' => 1]);
-        $this->assertSame(['0003_permiso_informes', '0004_permisos_excel', '0005_nif'], $runner->migrate());
+        $this->assertSame(['0003_permiso_informes', '0004_permisos_excel', '0005_nif', '0006_comentarios_pais_comercial'], $runner->migrate());
         $this->assertSame(null, $db->scalar("SELECT nif FROM clientes WHERE nombre = 'Cliente de la 1.3'"), 'los clientes existentes quedan sin NIF');
         $this->assertSame(0, (int) $db->scalar('SELECT COUNT(*) FROM proveedores WHERE nif IS NOT NULL'));
         $roles = array_column($db->select("SELECT r.slug FROM role_permissions rp JOIN roles r ON r.id = rp.role_id

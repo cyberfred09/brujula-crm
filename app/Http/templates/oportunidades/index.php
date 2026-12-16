@@ -330,12 +330,16 @@ defined('APP_ENTRY') || exit;
                         </div>
                         <div class="col-md-3">
                             <label class="form-label-crm">Comercial *</label>
-                            <select class="form-ctrl" name="comercial_id" required>
+                            <select class="form-ctrl" name="comercial_id" required data-pais-destino="#op_pais_nuevo">
                                 <option value="">Seleccionar…</option>
                                 <?php foreach ($comerciales as $v): ?>
-                                <option value="<?= $e($v['id']) ?>"><?= $e($v['nombre']) ?></option>
+                                <option value="<?= $e($v['id']) ?>" data-pais="<?= $e($v['pais'] ?? '') ?>"><?= $e($v['nombre']) ?></option>
                                 <?php endforeach; ?>
                             </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label-crm" for="op_pais_nuevo">País <small class="cell-dim">(del comercial)</small></label>
+                            <input type="text" class="form-ctrl" id="op_pais_nuevo" placeholder="Según el comercial" readonly tabindex="-1">
                         </div>
 
                         <div class="col-12"><div class="form-section">Montos</div></div>

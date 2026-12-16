@@ -11,6 +11,7 @@ defined('APP_ENTRY') || exit;
  * @var array<string, mixed>|null $mg
  * @var list<array<string, mixed>> $logs
  * @var list<array<string, mixed>> $tiempos
+ * @var list<array<string, mixed>> $comentarios más reciente primero
  */
 use App\Domain\Crm\Margen;
 use App\Http\InformeVista;
@@ -19,7 +20,7 @@ $mon = (string) $o['moneda'];
 $imp = static fn (mixed $v): string => $v === null || $v === '' ? '—' : $money($v, $mon);
 $campo = static fn (string $etiqueta, mixed $valor): array => [$etiqueta, $valor === null || $valor === '' ? '—' : (string) $valor];
 $datos = [
-    $campo('Cliente', $o['cliente'] ?? null), $campo('País', $o['pais'] ?? null),
+    $campo('Cliente', $o['cliente'] ?? null), $campo('País (del comercial)', $o['pais'] ?? null),
     $campo('Referencia', $o['referencia'] ?? null), $campo('Departamento', $o['departamento'] ?? null),
     $campo('Emisión', InformeVista::fecha($o['fecha_emision'] ?? null)), $campo('Vencimiento', InformeVista::fecha($o['fecha_vencimiento'] ?? null)),
     $campo('Estado', $o['status_oferta'] ?? null), $campo('Etapa', $o['estado_proceso'] ?? null),
@@ -79,6 +80,25 @@ $logsVisibles = array_slice($logs, -$maxLogs);
 <?php if ($tiempos !== []): ?>
 <h2>Tiempo en cada etapa</h2>
 <p class="lista-compacta"><?= implode(' → ', array_map(static fn (array $t): string => $e($t['etapa'] ?? '—') . ' <strong>' . $e(number_format((float) $t['dias'], 1, ',', '.')) . ' d</strong>' . (!empty($t['actual']) ? ' <span class="gris">(actual)</span>' : ''), $tiempos)) ?></p>
+<?php endif; ?>
+
+<?php $maxCom = 12; ?>
+<h2>Comentarios<?= count($comentarios) > $maxCom ? ' (últimos ' . $e($maxCom) . ' de ' . $e(count($comentarios)) . ')' : '' ?></h2>
+<?php if ($comentarios === []): ?>
+<p class="vacio">Sin comentarios.</p>
+<?php else: ?>
+<table class="tabla">
+    <thead><tr><th>Fecha</th><th>Usuario</th><th>Comentario</th></tr></thead>
+    <tbody>
+        <?php foreach (array_slice($comentarios, 0, $maxCom) as $c): ?>
+        <tr>
+            <td class="sin-salto"><?= $e(date('d/m/Y H:i', (int) strtotime((string) $c['created_at']))) ?></td>
+            <td><?= $e($c['usuario']) ?></td>
+            <td><?= nl2br($e($c['texto'])) ?></td>
+        </tr>
+        <?php endforeach; ?>
+    </tbody>
+</table>
 <?php endif; ?>
 
 <h2>Historial<?= count($logs) > $maxLogs ? ' (últimos ' . $e($maxLogs) . ' de ' . $e(count($logs)) . ')' : '' ?></h2>

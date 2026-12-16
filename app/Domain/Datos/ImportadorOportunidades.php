@@ -5,6 +5,7 @@ namespace App\Domain\Datos;
 
 use App\Core\Database\Connection;
 use App\Domain\Crm\HistorialOportunidad;
+use App\Domain\Crm\PaisDelComercial;
 use App\Domain\Crm\Monedas;
 use App\Domain\Crm\OportunidadRepository;
 use App\Domain\Crm\TipoCambioService;
@@ -131,6 +132,7 @@ final class ImportadorOportunidades
             foreach ($r->filas as $f) {
                 if ($f['estado'] === ResultadoImportacion::NUEVA) {
                     $id = (int) $db->insert('oportunidades', $f['datos']);
+                    PaisDelComercial::deOportunidad($db, $id);
                     $historial->creacion($id, $usuario, $nota);
                     $out['creadas']++;
                     $out['ids'][] = $id;
@@ -138,6 +140,7 @@ final class ImportadorOportunidades
                     $antes = $historial->estado($f['id']);
                     $sets = implode(', ', array_map(static fn (string $c): string => "{$c} = ?", array_keys($f['datos'])));
                     $db->execute("UPDATE oportunidades SET {$sets}, updated_at = NOW() WHERE id = ?", [...array_values($f['datos']), $f['id']]);
+                    PaisDelComercial::deOportunidad($db, $f['id']);
                     if ($antes !== null) {
                         $historial->cambios($antes, $usuario, 'Actualizada desde Excel (' . mb_substr($fichero, 0, 200) . ')');
                     }

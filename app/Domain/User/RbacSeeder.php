@@ -25,6 +25,7 @@ final class RbacSeeder
         'oportunidades.crear'         => ['oportunidades', 'Crear oportunidades'],
         'oportunidades.editar'        => ['oportunidades', 'Editar oportunidades y moverlas en el Kanban'],
         'oportunidades.eliminar'      => ['oportunidades', 'Eliminar oportunidades'],
+        'oportunidades.comentar'      => ['oportunidades', 'Añadir comentarios a las oportunidades que puede ver'],
         'oportunidades.ver_costes'    => ['oportunidades', 'Ver costes y márgenes (solo de las oportunidades a su alcance)'],
         'clientes.ver'                => ['clientes', 'Ver clientes'],
         'clientes.gestionar'          => ['clientes', 'Crear, editar y eliminar clientes'],
@@ -49,7 +50,7 @@ final class RbacSeeder
     ];
     private const COMERCIAL = [
         ...self::LECTURA,
-        'oportunidades.crear', 'oportunidades.editar', 'oportunidades.ver_costes', 'informes.ver', 'datos.importar',
+        'oportunidades.crear', 'oportunidades.editar', 'oportunidades.comentar', 'oportunidades.ver_costes', 'informes.ver', 'datos.importar',
     ];
 
     /** @var array<string, array{0: string, 1: string, 2: list<string>}> slug => [nombre, descripción, permisos] */
